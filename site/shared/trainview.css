@@ -251,6 +251,9 @@ th.num{text-align:right}
   .bbar.bbar .bb-prev:disabled,.bbar.bbar .bb-next:disabled{opacity:.32}
   .bbar.bbar .bb-primary{order:9!important}
   .bbar.bbar .bb-morebtn{display:inline-flex;order:8!important;flex:0 0 44px!important;font-size:1.25rem;letter-spacing:.05em}
+  /* a one-word label in the bar on phones where a page gives one (data-short; 28 Nov 2026, roadmap #292: "Read the game"
+     and "Next game" wrapped to three and two lines at iPhone SE width); the full name stays the button's text and aria-label */
+  @media (max-width:520px){ .bbar.bbar .btn[data-short]{font-size:0!important} .bbar.bbar .btn[data-short]::after{content:attr(data-short);font-size:.82rem} }
   .bbar.bbar .bb-morebtn[aria-expanded="true"]{background:var(--callout);border-color:var(--blue)}
   .bbar.bbar::before{content:'';order:15;flex:0 0 100%;height:0}
   .bbar.bbar .bb-x{order:20!important;display:none!important}

@@ -6,6 +6,7 @@
    2  Pinned board (TV.pin): in Calculation and Guess the move on a phone the board stays under the tab row while the
       page scrolls, and ‹ › step through the line.
    3  The reader: its notes never lie over its bottom bar, and ‹ › and Flip work.
+   5  iPhone SE: Guess the move's bar labels on one line; the ↑ / ↓ Board pill never covers a control.
    Exit code 1 when a check fails. The in-page checks (BAR, below) are the same text as the private kit's tools/review/phonefix.js. */
 'use strict';
 const http=require('http'), fs=require('fs'), path=require('path');
@@ -147,6 +148,28 @@ const SIZES=[['iPhone 13',390,664,true],['iPhone SE',320,568,true],['iPad uprigh
       return {nav:Math.round(n.bottom),board:b?Math.round(b.getBoundingClientRect().top):null,pad:document.documentElement.style.scrollPaddingTop} });
     check('Upright iPad, status bar height arriving late: Today’s board lands below the tab row, not under it',r.board!==null&&r.board>=r.nav,JSON.stringify(r));
     await page.context().close() }
+
+  /* ---------- 5: iPhone SE (28 Nov 2026, roadmap #292) ---------- */
+  /* Guess the move's bar: "Read the game" and "Next game" wrapped to three and two lines at 375 px; the bar now shows one
+     word (data-short) while the button keeps its full name. The ↑ / ↓ Board pill sat on the welcome card's "Just try a
+     puzzle" and on controls under the tab row: it now moves left, shrinks to the arrow, or waits out of sight. */
+  { const page=await open(375,667,true,'#guess'); await page.waitForSelector('#g-start',{state:'visible',timeout:20000}).catch(()=>{}); await sleep(600);
+    await page.click('#g-start').catch(()=>{}); await page.waitForSelector('#g-show:not([hidden])',{timeout:20000}).catch(()=>{}); await sleep(600);
+    const g=await page.evaluate(()=>['g-hint','g-show','g-nextgame'].map(id=>{ const e=document.getElementById(id), r=e.getBoundingClientRect();
+      return {id,h:Math.round(r.height),w:Math.round(r.width),after:getComputedStyle(e,'::after').content,name:e.getAttribute('aria-label')||e.textContent.trim()} }));
+    check('iPhone SE, Guess the move: Hint, Read and Next each sit on one line in the bar',g.every(b=>b.h>0&&b.h<=46),JSON.stringify(g));
+    check('… Read the game and Next game show one word there and keep their full names',/Read/.test(g[1].after)&&/Next/.test(g[2].after)&&g[1].name==='Read the game'&&/^Next game/.test(g[2].name),JSON.stringify(g));
+    await page.context().close() }
+  { const PILL=`(()=>{ const m=document.getElementById('mv-btn'); if(!m||m.hidden) return null; const a=m.getBoundingClientRect(); m.style.visibility='hidden'; const hits=new Set();
+      for(let x=a.left+2;x<a.right-1;x+=5) for(let y=a.top+2;y<a.bottom-1;y+=5){ const e=document.elementFromPoint(x,y), c=e&&e.closest('a[href],button,input,select,textarea,summary,label,[role=button]');
+        if(c&&!c.closest('.bbar')&&c.getBoundingClientRect().width<240) hits.add((c.id||c.className||c.tagName)+': '+c.textContent.trim().slice(0,24)) }
+      m.style.visibility=''; return [...hits] })()`;
+    const bad=[];
+    for(const v of ['today','tactics','endgames','settings']){ const page=await open(375,667,true,'#'+v); await sleep(1500);
+      const H=await page.evaluate(()=>document.documentElement.scrollHeight);
+      for(let y=0;y<H;y+=150){ await page.evaluate(y=>scrollTo(0,y),y); await sleep(150); const h=await page.evaluate(PILL); if(h&&h.length) bad.push(v+' at '+y+': '+h.join(', ')) }
+      await page.context().close() }
+    check('iPhone SE: the ↑ / ↓ Board pill never covers a button, link or field (Today, Tactics, Endgames, Settings, scrolled top to bottom)',!bad.length,bad.slice(0,4).join(' | ')) }
 
   check('no page errors',!errors.length,errors.slice(0,3).join(' | '));
   await browser.close(); srv.close();
