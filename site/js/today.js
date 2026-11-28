@@ -21,9 +21,11 @@ function pickDrills(){
 function pickPuzzles(){
   const lib=TacticsTab.lib||[], p=Store.get('tactics-progress')||{}, r=(Store.get('tac-rating')||{r:1500}).r;
   const todayN=parseInt(dayKey().replace(/-/g,''),10);
-  return lib.filter(z=>!p[z.id])
+  /* up to two misses due again first, oldest first (28 Nov 2026, as on the watch and in Tactics); then new ones */
+  const again=(TacticsTab.missedDue?TacticsTab.missedDue():[]).slice(0,2).map(z=>z.id);
+  return again.concat(lib.filter(z=>!p[z.id])
     .map(z=>({z,k:Math.abs((z.rating||1500)-r)+((todayN*31+z.id.charCodeAt(0)*7)%120)}))   /* near your rating, varied by day */
-    .sort((a,b)=>a.k-b.k).slice(0,5).map(x=>x.z.id);
+    .sort((a,b)=>a.k-b.k).slice(0,5-again.length).map(x=>x.z.id));
 }
 function pickOpening(){
   const ops=OpeningsTab.openings();

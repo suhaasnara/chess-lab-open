@@ -29,7 +29,7 @@ function saveResult(id,ok,at){
 }
 function renderHeader(){
   const rt=rating(), solved=Object.values(prog()).filter(x=>x.ok).length;
-  $('t-rate').innerHTML=TV.rate('Puzzle rating',rt.n?rt.r:'–',rt.n?`${Help.n(rt.n,'rated puzzle')} · ${solved} solved`:'first try at each puzzle counts');
+  $('t-rate').innerHTML=TV.rate('Puzzle rating',rt.n?rt.r:'–',rt.n?`${Help.n(rt.n,'rated puzzle')} · ${solved} solved${(n=>n?` · ${n} to try again`:'')(missedDue(true).length)}`:'first try at each puzzle counts');
   $('t-rate').insertAdjacentHTML('beforeend',weakRow());
   if(S.cur) facts();
 }
@@ -122,7 +122,8 @@ function load(z){
   board.set(S.g,{last,orient:S.g.turn()});
   /* the very first puzzle says how to move (26 Nov 2026, roadmap #288) */
   const how=Object.keys(prog()).length?'':touch()?' Tap a piece, then a square.':' Click a piece, then a square (or drag it).';
-  status('', (S.g.turn()==='w'?'White':'Black')+' to move.','Find the best move.'+how);
+  const again=S.seen&&!prog()[z.id].ok&&(prog()[z.id].t||0)<dayStart();   /* a miss come back (28 Nov 2026) */
+  status('', (S.g.turn()==='w'?'White':'Black')+' to move.',again?'Missed before: try it again. It isn’t rated this time.':'Find the best move.'+how);
   facts();
   $('t-lichess').href=z.url||('https://lichess.org/analysis/'+encodeURIComponent(S.g.fen()));
   renderL(); nextLabel(); solButtons();
@@ -206,15 +207,26 @@ function showSol(){ const o=S.sol; if(!o) return;
   el.innerHTML=`<strong>Solution:</strong> <span class="tsol">${solLine()}</span><br><span class="note">${touch()?'Step through it with ‹ › or tap a move.':'Step through it with ← → or click a move.'} Counted as a miss.</span>`;
 }
 function stepSol(d){ if(!S.sol) return false; S.view+=d; endbar.hide(); showSol() }
-/* As in Chess Lab, the page opens on the first puzzle of the list (nothing is counted until a move is made) */
-function first(){ const z=daily(filtered())[0]; if(z) load(z) }
+/* A miss comes back (28 Nov 2026, roadmap #402; the watch's rule, app #53, #285): a puzzle whose last try was a miss is due
+   from the next day, oldest first, before new ones. Within the theme and opening filters, at any rating. Solving it
+   clears it; missing it again brings it back the day after; the retry isn't rated (saveResult rates a first try only). */
+const dayStart=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime() };
+function missedDue(all){ const p=prog(), d0=dayStart();
+  return (LIB||[]).filter(z=>{ const r=p[z.id]; if(!r||r.ok||(r.t||0)>=d0) return false; if(all) return true;
+    if(S.motifs.length&&!S.motifs.some(m=>z.motif===m||(z.themes||[]).includes(m))) return false;
+    return !S.ops.length||S.ops.includes(z.op) }).sort((a,b)=>(p[a.id].t||0)-(p[b.id].t||0)) }
+/* As in Chess Lab, the page opens on the first puzzle of the list (nothing is counted until a move is made); a miss due
+   again comes first, unless Solved is chosen */
+function first(){ const z=(S.status!=='Solved'&&missedDue()[0])||daily(filtered())[0]; if(z) load(z) }
 /* Next: the next puzzle after the one on the board, in today's order of the filtered list (26 Nov 2026, roadmap #257: it
    took the first untried puzzle, which is the one on the board until you move, so an untried puzzle could not be
    skipped). The puzzle on the board keeps its place in the order even when the filter now leaves it out (solved, with
-   Unsolved chosen). Untried first, then any; it wraps round. */
+   Unsolved chosen). Untried first, then any; it wraps round. A miss due again comes before all of them (28 Nov 2026),
+   unless Solved is chosen. */
 function next(){
   if(H) return H.next();
   const p=prog(), cur=S.cur, f=filtered();
+  const m=S.status!=='Solved'&&missedDue().find(z=>z!==cur); if(m) return load(m);
   const L=daily(cur&&!f.includes(cur)?[...f,cur]:f), i=cur?L.indexOf(cur):-1;
   const after=[...L.slice(i+1),...L.slice(0,Math.max(0,i))];
   const z=after.find(x=>!p[x.id])||after[0]||(f.length?f[0]:null);
@@ -244,5 +256,5 @@ function init(){
     ArrowLeft:['Back through the solution',()=>stepSol(-1)],ArrowRight:['Forward through the solution',()=>stepSol(1)],f:['Flip the board',()=>board.flip()]});
   addEventListener('hashchange',()=>{ if(location.hash==='#tactics'&&LIB) renderHeader() });   /* the rating and Weak row after an import on Progress */
 }
-window.TacticsTab={init,ensure,get state(){return S},saveResult,load,next,userMove,hint,solution,stepSol,filtered,host:h=>{ H=h||null },flip:()=>board.flip(),get lib(){return LIB}};
+window.TacticsTab={init,ensure,get state(){return S},saveResult,load,next,userMove,hint,solution,stepSol,filtered,missedDue:()=>missedDue(true),host:h=>{ H=h||null },flip:()=>board.flip(),get lib(){return LIB}};
 })();
