@@ -633,6 +633,7 @@ th.num{white-space:normal}   /* a heading wraps rather than run into the next on
 .hq summary{cursor:pointer;font-weight:600;font-size:1.05rem}.hq[open] summary{margin-bottom:6px}.hq p{margin:8px 0}
 .qpop .qmore{white-space:nowrap;font-weight:600}
 html:not(.in-app) .app-only{display:none}
+html.in-app .web-only{display:none}   /* the footer's licence line: the website's code is MIT, the app GPL (28 Nov 2026) */
 html.on-ipad #h-watch{display:none}   /* Help's Apple Watch answer: the watch pairs with the iPhone app, and the iPad's card has no watch rows */
 /* Settings in the app on a wide screen (an iPad, 22 Nov 2026): the iPhone / iPad app card goes under the settings in the
    wide column, not into the 300px preview column beside them */

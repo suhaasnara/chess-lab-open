@@ -20,6 +20,9 @@ module.exports=async H=>{
       assert(row&&row.textContent.includes(lic),`licence row: ${part}, ${lic}`) }
     assert(d.querySelector('footer a[href="#about"]')&&d.querySelector('#settings a[href="#about"]'),'linked from the footer and from Settings');
     assert(!d.documentElement.classList.contains('in-app')&&s.querySelectorAll('.app-only').length>=3,'on the website the app-only parts are marked to stay hidden');
+    { const f=d.querySelector('footer'), css=fs.readFileSync(path.join(H.SITE,'style.css'),'utf8');
+      assert(/MIT-licensed code/.test(f.querySelector('.web-only').textContent)&&/the app is GPL-3\.0-or-later/.test(f.querySelector('.app-only').textContent)&&f.querySelector('.app-only a[href="https://github.com/suhaasnara/chess-lab-open-app"]'),'the footer names the MIT code on the website, and in the app the GPL licence and the app\'s source (28 Nov 2026)');
+      assert(/html\.in-app \.web-only\{display:none\}/.test(css),'… and the website\'s MIT line hides inside the app'); }
 
     // every outside host the code can call is named on the page
     const src=['js','shared'].flatMap(dir=>fs.readdirSync(path.join(H.SITE,dir)).filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(path.join(H.SITE,dir,f),'utf8'))).join('\n');

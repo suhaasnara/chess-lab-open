@@ -840,9 +840,11 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 
 <footer>
   <div class="inner">
-    Think Ahead &mdash; MIT-licensed code by <a href="https://suhaasnarayanan.com/chess">Suhaas Narayanan</a>.
+    Think Ahead &mdash; <span class="web-only">MIT-licensed code</span><span class="app-only">the app is GPL-3.0-or-later (its
+    website code is MIT)</span> by <a href="https://suhaasnarayanan.com/chess">Suhaas Narayanan</a>.
     Pieces: cburnett (GPLv2+) &middot; board: Lichess maple (AGPLv3+) &middot; puzzles &amp; evals: Lichess (CC0) &middot;
-    engine: Stockfish (GPL-3.0) &middot; <a href="https://github.com/suhaasnara/chess-lab-open">source &amp; credits</a> &middot;
+    engine: Stockfish (GPL-3.0) &middot; <a href="https://github.com/suhaasnara/chess-lab-open">source &amp; credits</a><span
+    class="app-only"> &middot; <a href="https://github.com/suhaasnara/chess-lab-open-app">the app's source</a></span> &middot;
     <a href="#about">About &amp; privacy</a> &middot;
     <button class="linkbtn" id="help-foot" type="button">How Think Ahead works</button>.
   </div>
