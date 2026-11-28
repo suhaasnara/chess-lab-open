@@ -5,8 +5,8 @@ same tool. The only intended difference is the data: the private site is built a
 calculation books and opponents, and none of that can be published. Everything that works on open data, or on the
 visitor's own data, belongs in both.
 
-This file records where the two stand (started on the `one-codebase` branch, 9 Nov 2026; last updated 26 Nov 2026,
-branch `claude/polish-batch-cb9798`) and how the shared code is organized.
+This file records where the two stand (started on the `one-codebase` branch, 9 Nov 2026; last updated 28 Nov 2026,
+branch `claude/missed-tactics-site`) and how the shared code is organized.
 
 ## Now the same in both
 
@@ -24,6 +24,7 @@ branch `claude/polish-batch-cb9798`) and how the shared code is organized.
 | Guess the move: critical moments (23 Nov 2026, branch `gtm-critical`) | **Open only for now** (`js/gtm.js`, `style.css`; no shared code). `data/gtm/critical.json` marks, by game id, the plies where the player should slow down: a brass ring round the board (as Blind's peek) and "★ Critical moment: take your time."; afterwards a ★ in the moves, the table and a ring on the graph; the list counts them. `tools/pick_critical.py` picks them from the stored data (only good move by 0.2+ winning chances, or punishing a 0.25+ slip; no recaptures, no decided positions); "hand" entries are never overwritten. The list's chip is always the year; a played game's score reads "12 of 43 pts" in its line. Your own PGNs have none yet. |
 | Guess the move: tries (23 Nov 2026, branch `gtm-critical`) | **Open only for now.** Settings → Guess the move → *Tries before the move is shown*: 1 (default, as before), 2 or 3. A weaker guess with a try left says "Try again" without showing the game move and puts the piece back; only the first try scores (later tries go the Take back way). |
 | Tactics, Calculation, Endgames, Drills, Play, Today, Progress | Already matched before this branch (on CC0 Lichess data). |
+| Tactics: a miss comes back | 28 Nov 2026 (roadmap #402): a puzzle whose last try was a miss is due from the next day, oldest first, before new ones; the retry isn't rated. Open: `js/tactics.js` `missedDue` (first, Next, the header's "N to try again", Today's five puzzles); the private site: Next in Tactics (its "Unsolved" list already held misses; kit v136). The Apple Watch does the same (app #53). |
 | Header | Shared code since 10 Nov 2026 (`shared/nav.js`): the same tab row, Extra drop-down and Settings link; Open's main row adds Analyze my games, which moves into Extra on phones. |
 | Every tab's layout | Shared screens (stages 2–6, branch `shared-screens`): `shared/trainview.css` + `shared/trainview.js` hold the private site's layouts (list \| board \| coach card, lobby pages, three columns, Play, Watch, Settings, report pages) and small render helpers. Each site keeps its own tab logic, data and progress keys around them. |
 | Today | Played in place, as on the private site (10 Nov 2026). Today hosts the Drills, Tactics and Endgames panels and the Openings trainer (their own code, keys and scoring) on its board column; Endgame, Opening line and Watch are cards under the session bar (the endgame and the opening line play here when picked, or with Next); only a drill or puzzle goes on the board by itself (the opening trainer would start the book download). The Watch card is the private site's balanced plan. The first-visit guide stays away for anyone with progress. |
