@@ -229,6 +229,7 @@ html.navhid nav.tabs{transform:translateY(calc(-100% - env(safe-area-inset-top,0
 /* "↑ Board": back to the page's main view when the board has scrolled mostly out of sight (nav.js, 13 Nov 2026) */
 .mvbtn{position:fixed;right:14px;z-index:35;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--white);color:var(--head);font:600 .86rem/1 inherit;font-family:inherit;box-shadow:0 4px 14px rgba(19,40,74,.18);cursor:pointer}
 .mvbtn:hover{border-color:var(--blue);color:var(--blue)}.mvbtn[hidden]{display:none}
+.mvbtn.mvbtn-sm{padding:6px 0;min-width:44px;justify-content:center}   /* the arrow alone, when "↑ Board" would cover a control (nav.js mvPlace) */
 @media (pointer:coarse){.mvbtn{min-height:44px}}
 @media print{.mvbtn{display:none!important}}
 

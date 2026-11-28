@@ -119,10 +119,28 @@ window.Nav=(function(){
       if(up){ mvBtn.style.top=Math.round((nav?Math.max(0,nav.getBoundingClientRect().bottom):0)+8)+'px'; mvBtn.style.bottom='' }
       else { let bb=0;   /* 14 Nov: above the bottom bar where a page has one (trainview.css .bbar) */
         for(const e of document.querySelectorAll('.bbar')){ if(getComputedStyle(e).position!=='fixed') continue; const r=e.getBoundingClientRect(); if(r.height) bb=Math.max(bb,innerHeight-r.top) }
-        mvBtn.style.top='auto'; mvBtn.style.bottom=bb?Math.round(bb+10)+'px':'calc(14px + env(safe-area-inset-bottom,0px))' } } }
+        mvBtn.style.top='auto'; mvBtn.style.bottom=bb?Math.round(bb+10)+'px':'calc(14px + env(safe-area-inset-bottom,0px))' }
+      mvPlace(up) } }
+  /* 28 Nov 2026 (roadmap #292, iPhone SE): the pill never sits on a control. It tries the right, then the left; then the
+     arrow alone on either side; and stays out of sight while every place would cover one. A control is a button, link or
+     field narrower than 240 px (a whole-width list row under its end is fine: the rest of the row is there). */
+  const CTRL='a[href],button,input,select,textarea,summary,label,[role="button"],[tabindex]:not([tabindex="-1"])';
+  function mvCovers(){ if(typeof document.elementFromPoint!=='function') return false;
+    const r=mvBtn.getBoundingClientRect(); if(!r.width) return false;
+    mvBtn.style.visibility='hidden'; let hit=false;   /* what shows under the pill (no paint happens in between) */
+    for(const fx of [.04,.3,.5,.7,.96]) for(const fy of [.1,.5,.9]){ if(hit) break;
+      const e=document.elementFromPoint(r.left+r.width*fx,r.top+r.height*fy), c=e&&e.closest&&e.closest(CTRL);
+      if(c&&!c.closest('.bbar')&&c.getBoundingClientRect().width<240) hit=true }   /* the pill is placed above the bottom bar */
+    mvBtn.style.visibility=''; return hit }
+  function mvPlace(up){ const arrow=up?'\u2191':'\u2193';
+    for(const [txt,side] of [[arrow+' Board','r'],[arrow+' Board','l'],[arrow,'r'],[arrow,'l']]){
+      mvBtn.textContent=txt; mvBtn.style.right=side==='r'?'14px':'auto'; mvBtn.style.left=side==='l'?'14px':'auto';
+      mvBtn.classList.toggle('mvbtn-sm',txt===arrow); if(!mvCovers()) return }
+    mvBtn.hidden=true }
   function mvWatch(){ if(mvBtn) return; mvBtn=document.createElement('button'); mvBtn.type='button'; mvBtn.id='mv-btn'; mvBtn.className='mvbtn'; mvBtn.hidden=true;
     mvBtn.title='Back to the main view (M)'; mvBtn.setAttribute('aria-label','Back to the board (M)'); mvBtn.addEventListener('click',()=>snap()); document.body.appendChild(mvBtn);
-    const q=()=>{ if(!mvRaf) mvRaf=requestAnimationFrame(mvUpdate) }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); addEventListener('hashchange',()=>setTimeout(q,60)) }
+    const q=()=>{ if(!mvRaf) mvRaf=requestAnimationFrame(mvUpdate) }; addEventListener('scroll',q,{passive:true}); addEventListener('resize',q); addEventListener('hashchange',()=>{ setTimeout(q,60); setTimeout(q,400) });   /* again once the tab's crossfade (router.js) is over: nothing can be hit-tested under the pill during it */
+    if(typeof ResizeObserver==='function') new ResizeObserver(q).observe(document.body) }   /* and when the page fills in (Today's welcome card, after the pill was placed) */
   function set(view){
     if(!nav) return;
     nav.querySelectorAll('.inner > a').forEach(a=>a.setAttribute('aria-current',a.dataset.view===view?'page':'false'));
