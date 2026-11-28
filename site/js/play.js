@@ -132,7 +132,8 @@ function takeBack(){
    once it is over only Review on Lichess (they used to stay, so Resign wrapped onto its own line under a finished game). */
 function tools(){ const b=$('pl-back'); if(b) b.disabled=!canTakeBack();
   const on=!!S.g&&!S.over, show=(id,v)=>{ const e=$(id); if(e) e.hidden=!v };
-  show('pl-hint',on); show('pl-back',on); show('pl-resign',on); show('pl-peek',on&&S.blind); show('pl-review',!!S.g&&S.over); show('pl-moveform',on) }
+  show('pl-hint',on); show('pl-back',on); show('pl-resign',on); show('pl-peek',on&&S.blind); show('pl-review',!!S.g&&S.over); show('pl-moveform',on)
+  show('pl-share',!!S.g&&S.over&&!!(window.Native&&Native.canShare&&Native.canShare())) }   /* in the app only (roadmap #34) */
 function userMove(from,to,promo){
   if(!S.g||S.over||S.busy) return;
   if(S.g.turn()!==S.me) return;
@@ -166,6 +167,9 @@ function endGame(result,reason){
   saveGame(result,reason); tools();
   { const b=$('pl-review'); if(b) b.hidden=false }
 }
+/* Share PGN (in the app, roadmap #34): the finished game as a .pgn through iOS's share sheet: AirDrop, Messages, Mail,
+   Save to Files, another chess app */
+function sharePgn(){ if(S.g&&S.over&&window.Native&&Native.canShare()) return Native.share('think-ahead-game-'+localDay()+'.pgn',pgn()) }
 function resign(){
   if(!S.g||S.over) return;
   if(!S.resignArm){ S.resignArm=true; status('warn','Resign?','Press Resign again to confirm.'); return }
@@ -223,7 +227,7 @@ function init(){
   $('pl-resign').addEventListener('click',resign);
   $('pl-back').addEventListener('click',takeBack);
   $('pl-moves').addEventListener('click',e=>{ const b=e.target.closest('[data-ply]'); if(b) viewAt(+b.dataset.ply) });
-  $('pl-review').addEventListener('click',reviewLichess); $('pl-hint').addEventListener('click',()=>hint());
+  $('pl-review').addEventListener('click',reviewLichess); if($('pl-share')) $('pl-share').addEventListener('click',sharePgn); $('pl-hint').addEventListener('click',()=>hint());
   Keys.on('play',{ArrowLeft:['Back a move (view only)',()=>viewAt((S.view==null?S.moves.length:S.view)-1)],ArrowRight:['Forward a move',()=>{ if(S.view==null) return false; viewAt(S.view+1) }],
     Home:['Start of the game',()=>viewAt(0)],End:['Back to the current move',()=>viewAt(S.moves.length)],
     b:['Take back your move and the reply',()=>takeBack()],h:['Hint (first the piece, then the move)',()=>hint()],f:['Flip the board',()=>board.flip()],p:['Peek (blindfold)',()=>peek()]});
@@ -238,5 +242,5 @@ function init(){
     $('pl-movein').value=''; userMove(mv.from,mv.to,mv.promotion);
   });
 }
-window.PlayTab={init,resume,offerResume,hint,viewAt,pgn,reviewLichess,newGame,fromPosition,userMove,resign,peek,takeBack,canTakeBack,get state(){return S}};
+window.PlayTab={init,sharePgn,resume,offerResume,hint,viewAt,pgn,reviewLichess,newGame,fromPosition,userMove,resign,peek,takeBack,canTakeBack,get state(){return S}};
 })();
