@@ -351,7 +351,7 @@ function init(){
   $('g-addmodal').addEventListener('click',e=>{ if(e.target.id==='g-addmodal') $('g-addmodal').hidden=true });
   $('g-addfile').addEventListener('change',async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return;
     if(f.size>3e6){ $('g-adderr').textContent='That file is over 3 MB. Paste the games you want instead.'; return }
-    $('g-addbox').value=await f.text(); $('g-adderr').textContent=`Read ${f.name}. Pick the side, then Add.`; e.target.value='' });
+    readPgn(await f.text(),f.name); e.target.value='' });
   $('g-show').addEventListener('click',showGame);
   $('g-prev').addEventListener('click',()=>S.vr?viewVar(S.vr.path,S.vr.at-1):viewAt(S.view-1));
   $('g-next').addEventListener('click',()=>S.vr?viewVar(S.vr.path,S.vr.at+1):viewAt(S.view+1));
@@ -378,6 +378,9 @@ function ownGame(id){ const o=ownGames().find(x=>x.game.id===id); return o?o.gam
 function removeOwn(id){ if(!confirm('Remove this game from this device?')) return; Store.put('gtm-own',ownGames().filter(x=>x.game.id!==id));
   const r=results(); delete r[id]; Store.put('gtm-results',r); renderList() }
 function openAdd(){ $('g-addmodal').hidden=false; $('g-adderr').textContent=''; $('g-addbox').focus() }
+/* a PGN read into Add your own game: from its file button, or a file opened in the app (roadmap #34) */
+function readPgn(text,name){ $('g-addbox').value=text; $('g-adderr').textContent=`Read ${name}. Pick the side, then Add.` }
+function addPgn(text,name){ openAdd(); readPgn(text,name) }
 /* A PGN (one or more games) -> Guess-the-move games: the main line's moves; each move's comment, side lines (as text),
    move marks ($1, !, ?, ⩲ ...) and Lichess arrows ([%cal]/[%csl]); a comment before the first move is the intro. */
 /* the mobile reader (shared/reader.js): the game with its notes and side lines, once it is being read */
@@ -467,5 +470,5 @@ async function ownEvals(g){
   const own=ownGames(), o=own.find(x=>x.game.id===g.id); if(o){ o.game.evs=evs; Store.put('gtm-own',own) }
   if(S.game&&S.game.id===g.id){ S.game.evs=evs; drawGraph() }
 }
-window.GtmTab={init,critOf,next,load,lobby,userMove,hint,takeBack,nextGame,restart,drawGraph,showGame,viewAt,parseGames,addGames,ownGames,get state(){return S}};
+window.GtmTab={init,addPgn,critOf,next,load,lobby,userMove,hint,takeBack,nextGame,restart,drawGraph,showGame,viewAt,parseGames,addGames,ownGames,get state(){return S}};
 })();

@@ -12,11 +12,15 @@
 (function(){
 const progress=k=>Store.get(k)||{};
 const spacedCount=(prog,at,ids)=>Object.entries(prog).filter(([id,r])=>(!ids||ids.has(id))&&Due.spaced(r,at)).length;
+/* when each of them comes due (Due.from), for the widget's forecast (roadmap #34): the same records as the count */
+const spacedFrom=(prog,ids)=>Object.entries(prog).filter(([id,r])=>(!ids||ids.has(id))&&r).map(([,r])=>Due.from(r)).filter(Number.isFinite);
+const drillIds=()=>new Set((Store.get('adrills')||[]).filter(d=>d.kind!=='punish').map(d=>d.id));
+const bcIds=()=>new Set((Store.get('abc')||[]).map(d=>d.id));
 
-Due.add('drills',at=>spacedCount(progress('adrills-progress'),at,new Set((Store.get('adrills')||[]).filter(d=>d.kind!=='punish').map(d=>d.id))));
-Due.add('blundercheck',at=>spacedCount(progress('bc-progress'),at,new Set((Store.get('abc')||[]).map(d=>d.id))));
-Due.add('endgames',at=>spacedCount(progress('endgame-progress'),at));
-Due.add('blind',at=>spacedCount(progress('blind-progress'),at));
+Due.add('drills',at=>spacedCount(progress('adrills-progress'),at,drillIds()),()=>spacedFrom(progress('adrills-progress'),drillIds()));
+Due.add('blundercheck',at=>spacedCount(progress('bc-progress'),at,bcIds()),()=>spacedFrom(progress('bc-progress'),bcIds()));
+Due.add('endgames',at=>spacedCount(progress('endgame-progress'),at),()=>spacedFrom(progress('endgame-progress')));
+Due.add('blind',at=>spacedCount(progress('blind-progress'),at),()=>spacedFrom(progress('blind-progress')));
 
 /* ---- the watch ---- */
 const clamp01=x=>Math.max(0,Math.min(1,+x||0));
@@ -52,6 +56,10 @@ Native.start({
   isEmpty:()=>!hasProgress(Store.exportAll()),
   describe:b=>Store.describe(b),
   about:'#about',
+  /* a .pgn opened in the app (roadmap #34): where it can go; each page reads it as it reads a file chosen there */
+  pgn:[{label:'Analyze my games',open:(text,name)=>{ location.hash='#analyze'; AnalyzeTab.readFiles([{name,text:async()=>text}]) }},
+    {label:'Import as a repertoire',open:(text,name)=>{ location.hash='#openings'; OpeningsTab.importPgn(text,name) }},
+    {label:'Add to Guess the move',open:(text,name)=>{ location.hash='#guess'; GtmTab.addPgn(text,name) }}],
   reminder:[{k:'drills',one:'drill',many:'drills',hash:'#drills'},{k:'blind',one:'Blind tactic',many:'Blind tactics',hash:'#blind'},
     {k:'endgames',one:'endgame',many:'endgames',hash:'#endgames'},{k:'blundercheck',one:'Blunder check',many:'Blunder checks',hash:'#blundercheck'}],
   welcome:d=>['Everything works offline.',`Your progress stays on this ${d.name}${d.watch?' (and your Apple Watch)':''} and is backed up in Files.`,

@@ -717,6 +717,7 @@ function init(){
   $('a-report').addEventListener('change',e=>{ if(AStats.change(e)&&LASTR) renderReport(...LASTR) });
 }
 window.AnalyzeTab={LIMIT,getFrom,init,verifyDrill,saveDrills,evCache,phaseAccuracy,phaseOf,run,markGame,fetchLichess,fetchChesscom,evalsFor,yearlyOf,drillSets,removeSet,addFile,bench,DEPTH,
+  readFiles,   /* as "Choose .pgn files": also a file opened in the app (shared/native.js, roadmap #34): [{name, text()}] */
   restore,live,findBlunderChecks,bcCandidates,BCMAX,get blunderChecks(){ return LASTBC },
   get files(){ return FILES },
   setFile(text,name){ FILES=[]; addFile(text,name||'file.pgn'); renderFiles() },

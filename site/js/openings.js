@@ -739,6 +739,10 @@ async function hint(){
 
 /* ---------- Import ---------- */
 function openImport(){ $('o-importmodal').hidden=false; $('o-reperr').textContent=''; setPop(false) }
+/* a PGN read into Import a repertoire: from its file button, or a file opened in the app (roadmap #34) */
+function readPgn(text,name){ $('o-pgnbox').value=text; if(!$('o-repname').value.trim()) $('o-repname').value=String(name||'').replace(/\.pgn$/i,'').slice(0,60);
+  $('o-reperr').textContent=`Read ${name}. Check the name and side, then Import.` }
+function importPgn(text,name){ openImport(); readPgn(text,name) }
 /* A Lichess study link -> its PGN (public API, no login; private studies are refused by Lichess). */
 function studyApi(url){ return Net.studyApi(url) }   /* shared/net.js */
 async function fetchStudy(){
@@ -892,8 +896,7 @@ function init(){
   $('o-repcancel').addEventListener('click',()=>{ $('o-importmodal').hidden=true });
   $('o-pgnfile').addEventListener('change',async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return;
     if(f.size>8e6){ $('o-reperr').textContent='That file is over 8 MB: too big to keep on this device.'; return }
-    $('o-pgnbox').value=await f.text(); if(!$('o-repname').value.trim()) $('o-repname').value=f.name.replace(/\.pgn$/i,'').slice(0,60);
-    $('o-reperr').textContent=`Read ${f.name}. Check the name and side, then Import.`; e.target.value='' });
+    readPgn(await f.text(),f.name); e.target.value='' });
   /* settings modal: every control writes its setting at once */
   $('o-setbody').addEventListener('click',e=>{ if(e.target.id==='o-unskip'&&S.op){ Store.del('oskip-'+S.op.id); renderSetModal(); return } const b=e.target.closest('[data-seg]'); if(!b) return; Settings.set(b.dataset.seg,b.dataset.v); renderSetModal() });
   $('o-setbody').addEventListener('input',e=>{ const t=e.target; if(t.type==='range'){ $('o-minv').textContent=t.value+'%' } });
@@ -947,6 +950,6 @@ function init(){
   renderList();
   board.set(new Chess(),{orient:'w',locked:true});
 }
-window.OpeningsTab={init,oppLevel,levelMap,setOwnLevel,ownLevel,host:h=>{ H=h||null; $('o-newline').firstChild.textContent=H?'Next ':'Next line ' },flip:()=>$('o-flip').click(),openDefault,PRESETS,renderList,endHere,SID,skipList,renderCaptured,customs,saveCustom,deleteCustom,openNew,saveNew,saveCurrent,studyApi,fetchStudy,doImport,syncLevel,soundDemoMoves,get state(){return S},selectOpening,newLine,userMove,parseRepPGN,moveDifficulty,openings,stats,statsAs,sidOf,
+window.OpeningsTab={init,importPgn,oppLevel,levelMap,setOwnLevel,ownLevel,host:h=>{ H=h||null; $('o-newline').firstChild.textContent=H?'Next ':'Next line ' },flip:()=>$('o-flip').click(),openDefault,PRESETS,renderList,endHere,SID,skipList,renderCaptured,customs,saveCustom,deleteCustom,openNew,saveNew,saveCurrent,studyApi,fetchStudy,doImport,syncLevel,soundDemoMoves,get state(){return S},selectOpening,newLine,userMove,parseRepPGN,moveDifficulty,openings,stats,statsAs,sidOf,
   takeBack,canTakeBack,redoLine,canRedo,retryMiss,browse,hint,repMap,annAt,repPick,ordered,saveOrder,setArrange,moveItem,renderStats,openStats,openSettings,firstListed};
 })();

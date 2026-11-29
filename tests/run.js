@@ -2580,6 +2580,7 @@ await require('./polishbatch')(H);
 await require('./launchfixes')(H);   /* the 27 Nov 2026 launch fixes */   /* the 26 Nov 2026 polish batch (roadmap #262, #290, #275, #291, #276, #269) */
 await require('./launchwants')(H);   /* the 27 Nov 2026 launch wants (roadmap #277, #279, #399) */
 await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes back the next day (roadmap #402) */
+await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);

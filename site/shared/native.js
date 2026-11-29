@@ -7,20 +7,26 @@
    here does nothing, so the website is unchanged.
 
    This file is the generic machinery; each site registers its own parts (Open: js/native.js):
-     Due.add(key, at => how many items are due at time `at`)        counters for the review reminder (read-only)
+     Due.add(key, at => how many items are due at time `at`,        counters for the review reminder and the widget
+             () => [the time each item comes due])                  (read-only); the second function is optional
      WatchSets.add(type, {apply(result), state()})                  the sets on the Apple Watch: how a result from the
                                                                     watch is recorded, and what the watch should know
      Native.start(site)                                             names, storage and backup hooks (see start())
    Nothing here writes progress itself: results are recorded by each section's own code (WatchSets.apply). */
 'use strict';
-window.Due={ src:{},
-  add(k,f){ this.src[k]=f },
+window.Due={ src:{}, froms:{},
+  add(k,f,from){ this.src[k]=f; if(typeof from==='function') this.froms[k]=from; else delete this.froms[k] },
   count(at){ const o={}; for(const k in this.src){ try{ o[k]=Math.max(0,+this.src[k](at)||0) }catch(e){ o[k]=0 } } return o },
   day(at){ const d=new Date(at); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') },
   sod(at){ return new Date(at).setHours(0,0,0,0) },
   /* the review rule of Drills, Blunder check, Endgames and Blind tactics: a miss is due from the next day; a solve
      comes back 3, 7, then 21 days after the last try */
-  spaced(r,at){ const REVIEW=[3,7,21]; return !!r&&(r.ok?at-r.t>=REVIEW[Math.min(REVIEW.length-1,Math.max(1,r.okN||1)-1)]*864e5:r.t<Due.sod(at)) }
+  spaced(r,at){ const REVIEW=[3,7,21]; return !!r&&(r.ok?at-r.t>=REVIEW[Math.min(REVIEW.length-1,Math.max(1,r.okN||1)-1)]*864e5:r.t<Due.sod(at)) },
+  /* the moment a record of that rule comes due (spaced(r,at) is true from then on, until it is tried again): a miss at
+     the start of the next day, a solve 3, 7 or 21 days after it (28 Nov 2026, roadmap #34: the widget's forecast) */
+  from(r){ if(!r) return null; const REVIEW=[3,7,21];
+    if(r.ok) return r.t+REVIEW[Math.min(REVIEW.length-1,Math.max(1,r.okN||1)-1)]*864e5;
+    const d=new Date(r.t); d.setHours(0,0,0,0); d.setDate(d.getDate()+1); return d.getTime() }
 };
 
 window.WatchSets={ src:{}, add(k,o){ this.src[k]=o } };
@@ -28,7 +34,7 @@ window.WatchSets={ src:{}, add(k,o){ this.src[k]=o } };
 window.Native=(()=>{
   const cap=window.Capacitor, P=(cap&&cap.Plugins)||{};
   const app=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform());
-  let site=null, cfg=null;
+  let site=null, cfg=null, offerRestoreDone=Promise.resolve();
   /* the device the app runs on (22 Nov 2026): the app's WatchBridge.status() says "phone" or "pad". Until it answers, and
      with an older app, this is an iPhone. An iPad has no Apple Watch and no Taptic Engine: those rows are hidden there. */
   let dev={kind:'phone',name:'iPhone',watch:true,vibrate:true};
@@ -63,8 +69,34 @@ window.Native=(()=>{
        "2 drills, 1 Blind tactic and 1 endgame are due." */
     const items=parts.map(([p,n])=>plural(n,p.one,p.many));
     const list=items.length>1?items.slice(0,-1).join(', ')+' and '+items[items.length-1]:(items[0]||'');
-    return {total,title:total===1?'Time for your review':'Time for your reviews',body:total?list+(total===1?' is due.':' are due.'):'',hash:top?top[0].hash:'#today'};
+    /* lines: the widget's (roadmap #34), most first: "2 drills", "1 Blind tactic" */
+    const lines=parts.slice().sort((a,b)=>b[1]-a[1]).map(([p,n])=>plural(n,p.one,p.many));
+    return {total,title:total===1?'Time for your review':'Time for your reviews',body:total?list+(total===1?' is due.':' are due.'):'',hash:top?top[0].hash:'#today',lines};
   }
+
+  /* ---- the home-screen widget (28 Nov 2026, roadmap #34): a widget is a separate small program that can't read this
+     page's storage, so the page writes a forecast for it through WatchBridge.setGlance (the app keeps it in a folder the
+     widget can read): the counts now, then a point at each moment one comes due, so the widget changes on time without
+     the app (a 3-day review on Thursday afternoon shows then). The counts are the reminder's. A counter that can't say
+     when its items come due (no Due.add `from`) is looked at once a day for 35 days instead. At most 60 points. ---- */
+  const GLANCE_MAX=60, GLANCE_DAYS=35;
+  function glance(now=Date.now()){
+    const lists={};
+    for(const k in Due.froms){ try{ lists[k]=(Due.froms[k]()||[]).map(Number).filter(Number.isFinite).sort((a,b)=>a-b) }catch(e){ delete lists[k] } }
+    const times=new Set();
+    for(const k in lists) for(const t of lists[k]) if(t>now) times.add(t);
+    if(Object.keys(Due.src).some(k=>!lists[k])) for(let d=1;d<=GLANCE_DAYS;d++){ const x=new Date(now); x.setHours(0,0,0,0); x.setDate(x.getDate()+d); times.add(x.getTime()) }
+    const le=(a,t)=>{ let lo=0,hi=a.length; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<=t) lo=m+1; else hi=m } return lo };
+    const counts=at=>{ const c=Due.count(at); for(const k in lists) if(k in c) c[k]=le(lists[k],at); return c };
+    const points=[];
+    for(const at of [now].concat([...times].sort((a,b)=>a-b).slice(0,GLANCE_MAX-1))){
+      const m=message(counts(at)), p={at,n:m.total,lines:m.lines,hash:m.total?m.hash:null}, q=points[points.length-1];
+      if(q&&q.n===p.n&&q.hash===p.hash&&q.lines.join('|')===p.lines.join('|')) continue;
+      points.push(p) }
+    return {v:1,made:now,points} }
+  async function sendGlance(){
+    if(!app||!WB||typeof WB.setGlance!=='function'||!site) return;
+    try{ await WB.setGlance({json:JSON.stringify(glance())}) }catch(e){ console.error('[native] glance',e) } }
   const atOn=(d,time)=>{ const [h,m]=String(time||'19:00').split(':').map(Number), x=new Date(); x.setDate(x.getDate()+d); x.setHours(h||0,m||0,0,0); return x.getTime() };
   /* iOS asks the user once; after that the answer is 'granted' or 'denied' (changeable only in the device's Settings) */
   async function permission(ask){
@@ -75,6 +107,7 @@ window.Native=(()=>{
   async function plan(){
     if(!app||!P.LocalNotifications) return;
     const LN=P.LocalNotifications;
+    sendGlance();                                       /* the widget, whether or not the reminder is on (roadmap #34) */
     try{ await LN.cancel({notifications:IDS.concat(LATER).map(id=>({id}))}) }catch(e){}
     next=null; perm=await permission(false);
     if(!cfg.remind||perm!=='granted'){ render(); return }
@@ -252,6 +285,31 @@ window.Native=(()=>{
     if(!app||!/^https:\/\//.test(String(url))) return false;
     api.go(url); return true }
   const canPrint=()=>!!(app&&WB&&typeof WB.print==='function');
+  /* share (28 Nov 2026, roadmap #34): iOS's share sheet for a file the page made (a game's PGN): AirDrop, Messages,
+     Mail, Save to Files, another chess app. canShare says whether this app has it. */
+  const canShare=()=>!!(app&&WB&&typeof WB.share==='function');
+  async function share(name,text){ if(!canShare()) return false; try{ const r=await WB.share({name,text:String(text)}); return !!(r&&r.shared) }catch(e){ console.error('[native] share',e); return false } }
+
+  /* ---- what iOS hands the app (28 Nov 2026, roadmap #34): a .pgn opened from Files, Mail, AirDrop or another app's
+     share sheet, and the widget's links (thinkahead://open#drills). The app keeps them until this page takes them
+     (WatchBridge.incoming), so a file that started the app waits for the page. A PGN asks where it goes: the site's
+     site.pgn targets ({label, open(text, name)}); the page itself reads it there as it reads a chosen file. ---- */
+  const gamesIn=t=>{ const n=(String(t).match(/^\s*\[Event\s/gm)||[]).length; return n>1?plural(n,'game','games'):'one game' };
+  function whenFree(f,tries=40){ if(!document.getElementById('app-sheet')||tries<=0) f(); else setTimeout(()=>whenFree(f,tries-1),500) }
+  function openPgn(text,name){
+    const to=(site&&site.pgn)||[];
+    if(!to.length) return;
+    whenFree(()=>sheet(`<h2>Open ${esc(name||'this PGN file')}?</h2><p>It holds ${esc(gamesIn(text))}. Where should it go?</p><p class="note">It stays on this ${esc(dev.name)}.</p>`,
+      to.map((t,i)=>[t.label,'t'+i]).concat([['Cancel','cancel']]),a=>{
+        const t=to[+String(a).slice(1)]; if(!t||a==='cancel') return;
+        try{ t.open(text,name||'file.pgn') }catch(e){ console.error('[native] pgn',e); alertSheet('That file could not be opened there.') } })) }
+  function take(items){
+    for(const it of items||[]){
+      if(!it||typeof it!=='object') continue;
+      if(it.kind==='open'&&/^#[a-z]+$/.test(it.hash||'')) location.hash=it.hash;
+      else if(it.kind==='pgn'&&typeof it.text==='string') openPgn(it.text,String(it.name||'').slice(0,120));
+      else if(it.kind==='pgn-error') whenFree(()=>alertSheet(`${it.name?it.name+' could':'That file could'}n’t be read as a PGN file.`)) } }
+  async function incoming(){ if(!app||!WB||typeof WB.incoming!=='function') return; try{ const r=await WB.incoming(); take(r&&r.items) }catch(e){ console.error('[native] incoming',e) } }
   async function print(){ if(!canPrint()) return false; try{ const r=await WB.print(); return !!(r&&r.printed) }catch(e){ console.error('[native] print',e); return false } }
 
   /* ---- sheets: the first-launch card, the reminder question, the restore offer (in the app only) ---- */
@@ -327,7 +385,8 @@ window.Native=(()=>{
        welcome     the first-launch card's lines, or a function (device) -> lines; device = {kind: 'phone' | 'pad',
                    name: 'iPhone' | 'iPad', watch, vibrate}
        welcomeInline(lines) -> true when the site showed them in its own welcome on the page (optional; else a sheet)
-       about       the link to the About page (optional) } */
+       about       the link to the About page (optional)
+       pgn         [{label, open(text, name)}]: where a .pgn opened in the app can go, in order (optional; roadmap #34) } */
   function start(s){
     site=s; cfg=Object.assign({},DEF);
     try{ Object.assign(cfg,JSON.parse(localStorage.getItem(site.cfgKey)||'{}')) }catch(e){}
@@ -337,7 +396,7 @@ window.Native=(()=>{
       wire(); await detect(); render();
       /* a tap on a reminder opens the page it names (iOS keeps the tap until this listener is added: a cold start works) */
       try{ P.LocalNotifications&&P.LocalNotifications.addListener('localNotificationActionPerformed',a=>{ const h=a&&a.notification&&a.notification.extra&&a.notification.extra.hash; if(h&&/^#[a-z]+$/.test(h)) location.hash=h }) }catch(e){}
-      offerRestore().then(()=>{ if(!offered) welcome() });
+      offerRestoreDone=offerRestore().then(()=>{ if(!offered) welcome() });
       setTimeout(plan,3000);
       /* leaving the app (a session ends): back up and redo the reminder plan; coming back: redo it a little later */
       document.addEventListener('visibilitychange',()=>{ if(document.hidden){ clearTimeout(timer); backup(); plan() } else soon(5000) });
@@ -346,11 +405,15 @@ window.Native=(()=>{
         setTimeout(watchSync,4000);
         document.addEventListener('visibilitychange',()=>{ if(!document.hidden) wsoon(3000) });
         try{ WB.addListener('results',()=>wsoon(1000)) }catch(e){}
-        try{ WB.addListener('watch',a=>{ if(a&&a.installed) wsoon(1000) }) }catch(e){} }   // a watch app just installed: send it the progress (app 23 Nov 2026)
+        try{ WB.addListener('watch',a=>{ if(a&&a.installed) wsoon(1000) }) }catch(e){}   // a watch app just installed: send it the progress (app 23 Nov 2026)
+        /* a file or a widget's link (roadmap #34): what waited from the start, after the restore offer, then each new one */
+        offerRestoreDone.then(incoming);
+        try{ WB.addListener('incoming',()=>incoming()) }catch(e){} }
     };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   }
-  const api={app,start,verdict,plan,message,watchSync,buildState,backup,changed,askReminder,restore,saveFile,openExternal,print,canPrint,get cfg(){ return Object.assign({},cfg) },
+  const api={app,start,verdict,plan,message,watchSync,buildState,backup,changed,askReminder,restore,saveFile,openExternal,print,canPrint,
+    glance,sendGlance,share,canShare,incoming,take,get cfg(){ return Object.assign({},cfg) },
     get device(){ return dev.kind },
     reloadPage:()=>location.reload(), go:u=>{ location.href=u }};   /* replaceable in tests (jsdom can't reload or navigate) */
   return api;
