@@ -17,8 +17,10 @@
      Accuracy.move(before, after)              one move's accuracy from the mover's Win% before and after
      Accuracy.moves(evals, firstWhite)         [{ply, white, accuracy, before, after}] for each move with both evals
      Accuracy.game(evals, firstWhite)          {white, black}: Lichess's game accuracy (null for a side with no moves)
+     Accuracy.divide(fens)                     {middle, end}: Lichess's Divider (scalachess Divider.scala) over the
+                                               positions, the start first; each is a ply index or null
      Accuracy.phases(evals, firstWhite, div)   {white: {opening, middlegame, endgame}, black: …}; div = {middle, end}
-                                               as plies (Lichess's Divider), startPly 0 unless div.start says otherwise
+                                               as plies (Accuracy.divide), startPly 0 unless div.start says otherwise
      Accuracy.acpl(evals, firstWhite)          {white, black}: average centipawn loss (unrounded; Lichess rounds)
      Accuracy.advice(prev, next, moverWhite, playedBest)
                                                'inaccuracy' | 'mistake' | 'blunder' | '' for one move. Lichess marks
@@ -121,6 +123,46 @@
     return out;
   }
 
+  /* Divider: the middlegame starts at the first position with 10 or fewer pieces (not kings or pawns), a sparse back
+     rank (fewer than 4 of a side's own pieces on it) or "mixedness" over 150; the endgame at the first with 6 or
+     fewer. Lichess keeps the middlegame only when it starts before the endgame. */
+  function squares(fen){   /* 64 entries, a1 = 0 … h8 = 63: 'w' / 'b' / 'wk' / 'wp' … or '' */
+    const out=new Array(64).fill(null), rows=String(fen).split(' ')[0].split('/');
+    for(let r=0;r<8&&r<rows.length;r++){ let f=0;
+      for(const ch of rows[r]){ if(/\d/.test(ch)){ f+=+ch; continue }
+        const sq=f+8*(7-r); if(sq>=0&&sq<64&&f<8) out[sq]={white:ch===ch.toUpperCase(),type:ch.toLowerCase()}; f++ } }
+    return out;
+  }
+  function mixScore(y,w,b){
+    switch(w){
+      case 0: return b===1?1+y:b===2?(y<6?2+(6-y):0):(b===3||b===4)?(y<7?3+(7-y):0):0;
+      case 1: return b===0?1+(8-y):b===1?5+Math.abs(4-y):b===2?4+(7-y):b===3?5+(7-y):0;
+      case 2: return b===0?(y>2?2+(y-2):0):b===1?4+(y-1):b===2?7:0;
+      case 3: return b===0?(y>1?3+(y-1):0):b===1?5+(y-1):0;
+      case 4: return b===0?(y>1?3+(y-1):0):0;
+      default: return 0;
+    }
+  }
+  function divide(fens){
+    let middle=null, end=null;
+    fens.forEach((fen,i)=>{
+      const sq=squares(fen);
+      const mm=sq.filter(p=>p&&p.type!=='k'&&p.type!=='p').length;
+      if(middle==null){
+        let wb=0,bb=0; for(let f=0;f<8;f++){ if(sq[f]&&sq[f].white) wb++; if(sq[56+f]&&!sq[56+f].white) bb++ }
+        let mix=0;
+        for(let y=0;y<7;y++) for(let x=0;x<7;x++){ let w=0,b=0;
+          for(const d of [0,1,8,9]){ const p=sq[x+8*y+d]; if(p){ if(p.white) w++; else b++ } }
+          mix+=mixScore(y+1,w,b) }
+        if(mm<=10||wb<4||bb<4||mix>150) middle=i;
+      }
+      if(end==null&&mm<=6) end=i;
+    });
+    if(middle==null) end=null;               /* no middlegame found: no endgame either */
+    if(middle!=null&&end!=null&&!(middle<end)) middle=null;
+    return {middle,end};
+  }
+
   /* AccuracyCP: each side's moves paired (before, after), the loss clamped at 0, the mean */
   function acpl(evals,firstWhite=true){
     const res={};
@@ -162,7 +204,7 @@
     return after>999?'inaccuracy':after>700?'mistake':'blunder';
   }
 
-  const api={CEILING,INITIAL,winPct,winningChances,move,moves,game,phases,acpl,advice,norm};
+  const api={CEILING,INITIAL,winPct,winningChances,move,moves,game,phases,divide,acpl,advice,norm};
   if(typeof module==='object'&&module.exports) module.exports=api;
   if(root) root.Accuracy=api;
 })(typeof window!=='undefined'?window:null);

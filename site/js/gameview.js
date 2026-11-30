@@ -29,12 +29,13 @@ function load(id){
   if(!game) return false;
   const g=new Chess(), fens=[g.fen()], sans=[];
   for(const san of game.moves){ const m=g.move(san,{sloppy:true}); if(!m) break; sans.push(m.san); fens.push(g.fen()) }
-  const marks=[]; let prev=0.2;
+  /* the marks are Lichess's, as Analyze's (gameMarks in js/shared.js): the same move reads the same everywhere */
+  const marks=[], kinds=evs?gameMarks(evs.slice(0,sans.length),game.analysis,game.ef):[]; let prev=0.15;
   for(let i=0;i<sans.length;i++){
     const cur=evs&&evs[i]!=null?evs[i]:null; if(cur==null){ marks.push(null); continue }
     const sgn=mover(i)==='w'?1:-1, drop=(wc(prev)-wc(cur))*sgn;
     const best=game.analysis&&game.analysis[i]&&game.analysis[i].best||(rec&&rec.best&&rec.best[i])||null;
-    marks.push({before:prev,after:cur,drop,kind:drop>=0.3?'blun':drop>=0.2?'mist':drop>=0.1?'inacc':'',best,me:mover(i)===game.color});
+    marks.push({before:prev,after:cur,drop,kind:kinds[i]||'',best,me:mover(i)===game.color});
     prev=cur }
   Object.assign(S,{id,game,evs,fens,sans,marks});
   return true;

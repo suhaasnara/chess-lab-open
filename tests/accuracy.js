@@ -5,7 +5,7 @@
 const path=require('path');
 
 module.exports=async H=>{
-  const {assert,section}=H;
+  const {assert,section,makePage}=H;
   const A=require(path.join(__dirname,'..','site','shared','accuracy.js'));
   const F=require('./fixtures/accuracy.json');
   const close=(a,b)=>(a==null&&b==null)||(a!=null&&b!=null&&Math.abs(a-b)<1e-9);
@@ -17,7 +17,9 @@ module.exports=async H=>{
     let ok=close(g.white,e.game.white)&&close(g.black,e.game.black)&&close(p.white,e.acpl.white)&&close(p.black,e.acpl.black)
       &&m.length===e.moves.length&&m.every((x,i)=>x.ply===e.moves[i][0]&&close(x.accuracy,e.moves[i][1]))
       &&adv.join()===e.advice.join();
-    if(c.div){ const ph=A.phases(c.evals,c.firstWhite,c.div); ok=ok&&sameMap(ph.white,e.phases.white)&&sameMap(ph.black,e.phases.black) }
+    const div=c.div||(c.fens&&A.divide(c.fens));
+    if(div){ const ph=A.phases(c.evals,c.firstWhite,div); ok=ok&&sameMap(ph.white,e.phases.white)&&sameMap(ph.black,e.phases.black) }
+    if(c.fens){ const d=A.divide(c.fens); ok=ok&&d.middle===e.division.middle&&d.end===e.division.end }
     return ok;
   }
 
@@ -67,7 +69,9 @@ module.exports=async H=>{
     assert(F.games.length>=50,'the fixture holds at least 50 analysed games');
     assert(off.every(o=>known.includes(o.split(' ')[0]))&&acc>=n-known.length,
       `game accuracy rounds to Lichess’s figure (${acc} of ${n}; the rest are listed in knownOff: Lichess’s own start eval)`);
-    assert(acpl===n,`average centipawn loss rounds to Lichess’s (${acpl} of ${n})`);
+    const divOk=F.games.filter(c=>{ const d=A.divide(c.fens), w=c.lichess.division; return d.middle===w.middle&&d.end===w.end }).length;
+    assert(divOk===F.games.length,`the opening / middlegame / endgame split is Lichess\u2019s (${divOk} of ${F.games.length})`);
+        assert(acpl===n,`average centipawn loss rounds to Lichess’s (${acpl} of ${n})`);
     assert(jN>=400&&jOk===jN,`every inaccuracy, mistake and blunder Lichess marked is marked the same here (${jOk} of ${jN})`);
     assert(F.games.reduce((k,c)=>k+c.bestPlayed.length,0)<=10,'only a few moves were the engine\u2019s own choice yet over a mark\u2019s drop (bestPlayed, inferred from the export)');
   }
@@ -83,5 +87,23 @@ module.exports=async H=>{
     assert(A.advice({mate:2},850,true)==='mistake'&&A.advice(-750,{mate:-3},true)==='mistake'&&A.advice(-1200,{mate:-3},true)==='inaccuracy'&&A.advice(-30,{mate:3},false)==='blunder'&&A.advice(-30,{mate:3},false,true)==='',
       'mate advice: losing a forced mate but staying above +7 is a mistake; allowing one from −7.5 is a mistake, from −12 an inaccuracy; allowing one from equal is a blunder, unless it was the engine\u2019s own move');
     assert(A.game([15,{eval:20},{mate:1},{mate:0}],true).black!=null&&A.norm({eval:20}).cp===20,'Lichess’s export shape ({eval}, {mate}) is read as is');
+  }
+
+  section('t139: Analyze and the game view mark moves by the shared rules (js/shared.js gameMarks)');
+  {
+    const {w}=await makePage();
+    /* a Lichess-analysed game White mates in: the last eval is Lichess's {mate:0} (Black, to move, is mated) */
+    const game={id:'t139',site:'lichess',color:'w',result:'1-0',moves:['e4','e5','Qh5','Nc6','Bc4','Nf6','Qxf7#'],
+      analysis:[{eval:30},{eval:25},{eval:10},{eval:15},{eval:20},{mate:1},{mate:0}]};
+    const evs=await w.AnalyzeTab.evalsFor(game,{games:0});
+    assert(evs[6]===99,'Lichess\u2019s mate 0 after White mates reads as White winning (it read as Black winning: the mating move was a blunder)');
+    const k=w.gameMarks(evs,game.analysis,'');
+    assert(k[5]==='blun'&&k[6]==='','3...Nf6 allowed mate in one: a blunder; 4.Qxf7# is no mark');
+    const m=w.AnalyzeTab.markGame({...game,color:'b'},evs);
+    assert(m.blun===1&&m.mist===0&&m.inacc===0&&m.moves.find(x=>x.ply===5).kind==='blun','the report counts the same marks (as Black: one blunder)');
+    /* Lichess's mate rule: allowing a forced mate from −7.5 is a mistake (the Win% drop alone said inaccuracy) */
+    assert(w.gameMarks([0.1,-7.5,-99],null,'')[2]==='mist','allowing a mate from a lost position (−7.5): a mistake, as Lichess');
+    assert(w.gameMarks([0.1,-7.5,-99],null,'001')[2]==='','the engine\u2019s own move gets no mark');
+    assert(w.gameMarks([0.1,0.2,-1.6],null,'')[2]==='blun'&&w.gameMarks([0.1,0.2,-1.2],null,'')[2]==='mist','a 15-point drop is a blunder, 10 a mistake');
   }
 };

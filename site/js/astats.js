@@ -186,25 +186,28 @@ window.AStats=(()=>{
 
   /* ---------- move quality ---------- */
   /* Each of your moves by the Win% it lost (Lichess's Win%, 0–100 from your side). The three worst classes are the
-     site's (inaccuracy 5+, mistake 10+, blunder 15+ points); Best is under 1 point lost (the engine's move or one as
-     good — the move itself isn't compared), Excellent 1–2.5, Good 2.5–5. Book: your moves while the game was still in
+     site's marks (Lichess's: inaccuracy 5+, mistake 10+, blunder 15+ points, its mate rules, none on the engine's own
+     move; m.kind from gameMarks); Best is under 1 point lost (the engine's move or one as good — the move itself isn't
+     compared), Excellent 1–2.5, Good 2.5–5. Book: your moves while the game was still in
      the Elite book. Missed win: a move from +2 or better (pawns, your side) to under +1. */
   const QC=[['book','Book'],['best','Best'],['excellent','Excellent'],['good','Good'],['inacc','Inaccuracy'],['mist','Mistake'],['blun','Blunder']];
   const classOf=x=>x<1?'best':x<2.5?'excellent':x<5?'good':x<10?'inacc':x<15?'mist':'blun';
+  /* a move's class: its mark when it has one, else by the Win% it lost (never worse than Good without a mark) */
+  const classOfMove=m=>m.kind!=null?(m.kind||(m.winLost<1?'best':m.winLost<2.5?'excellent':'good')):classOf(m.winLost);
   /* One rule for the headline and the Move quality table (14 Nov 2026, audit item 10): a move made while the game is
      still in the book is Book, never an inaccuracy. The headline used the run's own count, which had no book rule, so
      the same report said 6 inaccuracies at the top and 5 in the table. */
   let TALLY=new Map(), TALLYBOOK=null;   /* per row, redone when the book arrives (the first renders come before it) */
   function tally(r){ const bk=!!Book.hasStatic&&Book.hasBook('masters'); if(bk!==TALLYBOOK){ TALLY=new Map(); TALLYBOOK=bk }
     let o=TALLY.get(r.marks); if(o) return o; o={blun:0,mist:0,inacc:0};
-    const lb=leftBook(r.game); for(const m of r.marks.moves||[]){ if(lb&&m.ply<lb.ply) continue; const k=classOf(m.winLost); if(o[k]!=null) o[k]++ }
+    const lb=leftBook(r.game); for(const m of r.marks.moves||[]){ if(lb&&m.ply<lb.ply) continue; const k=classOfMove(m); if(o[k]!=null) o[k]++ }
     TALLY.set(r.marks,o); return o }
   function quality(rows,pick=()=>true){
     const c=Object.fromEntries(QC.map(([k])=>[k,0])); let missed=0, n=0;
     const byPh={opening:{},middlegame:{},endgame:{}};
     for(const r of rows){ const lb=leftBook(r.game), at=(r.marks.phase&&r.marks.phase.at)||{};
       for(const m of r.marks.moves||[]){ if(!pick(r,m)) continue; n++;
-        const k=lb&&m.ply<lb.ply?'book':classOf(m.winLost); c[k]++;
+        const k=lb&&m.ply<lb.ply?'book':classOfMove(m); c[k]++;
         const ph=at[m.ply]||'opening'; byPh[ph][k]=(byPh[ph][k]||0)+1; byPh[ph].n=(byPh[ph].n||0)+1;
         if(m.before>=2&&m.after<1&&m.winLost>=5) missed++ } }
     return {c,n,missed,byPh};
@@ -215,8 +218,8 @@ window.AStats=(()=>{
     const months=[...new Set(all.map(g=>(g.date||'').slice(0,7)).filter(Boolean))].sort(); if(months.length<4) return '';
     const by=new Map(months.map(m=>[m,{g:[],a:[]}]));
     for(const g of all){ const m=(g.date||'').slice(0,7); if(by.has(m)) by.get(m).g.push(g) }
-    for(const r of rows){ const m=(r.game.date||'').slice(0,7); if(by.has(m)) for(const k in r.marks.phase) by.get(m).a.push(...r.marks.phase[k]) }
-    const pts=months.map(m=>{ const o=by.get(m); return {m,s:o.g.length>=3?100*o.g.reduce((a,g)=>a+sc(g),0)/o.g.length:null,n:o.g.length,a:o.a.length>=30?o.a.reduce((a,b)=>a+b,0)/o.a.length:null} });
+    for(const r of rows){ const m=(r.game.date||'').slice(0,7); if(by.has(m)&&r.marks.phase&&r.marks.phase.game!=null) by.get(m).a.push(r.marks.phase.game) }
+    const pts=months.map(m=>{ const o=by.get(m); return {m,s:o.g.length>=3?100*o.g.reduce((a,g)=>a+sc(g),0)/o.g.length:null,n:o.g.length,a:o.a.length>=3?o.a.reduce((a,b)=>a+b,0)/o.a.length:null} });
     if(pts.filter(p=>p.s!=null).length<3) return '';
     const W=640, H=170, L=42, R=8, T=10, x=i=>L+(W-L-R)*(months.length===1?0.5:i/(months.length-1)), y=v=>T+H-H*v/100;
     const line=(k,c,lab)=>{ const P=pts.map((p,i)=>p[k]==null?null:[x(i),y(p[k]),p]); let d='', on=false;
@@ -225,7 +228,7 @@ window.AStats=(()=>{
     const grid=[0,25,50,75,100].map(v=>`<line class="cg" x1="${L-4}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="cn" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`).join('');
     const step=Math.ceil(months.length/8), xl=months.map((m,i)=>i%step?'':`<text class="cn" x="${x(i)}" y="${T+H+18}" text-anchor="middle">${m.slice(2).replace('-','/')}</text>`).join('');
     const hasA=pts.some(p=>p.a!=null);
-    return `<div class="card wide"><span class="label">Over time${q('Your score (points as a share of games, months with 3+ games) and your average accuracy (months with 30+ analyzed moves of yours), month by month. Both are percentages, so they share one axis.')}</span>
+    return `<div class="card wide"><span class="label">Over time${q('Your score (points as a share of games, months with 3+ games) and your average game accuracy (Lichess’s, months with 3+ analyzed games), month by month. Both are percentages, so they share one axis.')}</span>
       <figure class="achart atime"><svg viewBox="0 0 ${W} ${H+28}" role="img" aria-label="Score${hasA?' and accuracy':''} by month">${grid}${xl}${line('s','ls','score')}${hasA?line('a','la','accuracy'):''}</svg>
       <figcaption class="alegend"><span><i class="ls"></i>Score</span>${hasA?'<span><i class="la"></i>Accuracy</span>':''}</figcaption></figure></div>`;
   }
@@ -319,7 +322,7 @@ window.AStats=(()=>{
       <h4 class="ah4">By phase</h4>
       <div class="tablewrap"><table class="rtable atable aq"><thead><tr><th>Phase</th><th class="num">Accuracy</th><th class="num">Best / Exc.</th><th class="num">Good</th><th class="num">Inacc.</th><th class="num">Mist.</th><th class="num">Blun.</th></tr></thead><tbody>${['opening','middlegame','endgame'].map(p=>{ const o=Q.byPh[p], n=o.n||0, f=k=>n?Math.round(100*(o[k]||0)/n)+'%':'—';
         return `<tr><td>${p[0].toUpperCase()+p.slice(1)} <span class="note">${n}</span></td><td class="num" data-l="Accuracy">${avg(ph[p])==null?'—':avg(ph[p])+'%'}</td><td class="num" data-l="Best / Excellent">${n?Math.round(100*((o.best||0)+(o.excellent||0)+(o.book||0))/n)+'%':'—'}</td><td class="num" data-l="Good">${f('good')}</td><td class="num" data-l="Inaccuracy">${f('inacc')}</td><td class="num" data-l="Mistake">${f('mist')}</td><td class="num" data-l="Blunder">${f('blun')}</td></tr>` }).join('')}</tbody></table></div>
-      <p class="note">Accuracy is Lichess’s per-move accuracy averaged per phase (book moves count in Best).${q('Phases as Lichess divides a game: the middlegame starts when 10 or fewer major and minor pieces are left or a back rank is sparse; the endgame when 6 or fewer are left.')}</p></div>`
+      <p class="note">Accuracy is Lichess’s game accuracy for each phase, averaged over the games (book moves count in Best).${q('Phases as Lichess divides a game: the middlegame starts when 10 or fewer major and minor pieces are left, a back rank is sparse or the pieces are mixed; the endgame when 6 or fewer are left. Each phase’s accuracy is worked out as Lichess does for a whole game, from the eval just before the phase.')}</p></div>`
       :`<div class="card"><span class="label">Move quality and accuracy</span><p class="note">${final?'No analyzed games match these filters.':'Appears as soon as the first game is analyzed.'}</p></div>`;
     /* ---- costliest moments ---- */
     const costly=`<div class="card wide"><span class="label">Your costliest moments (${mistakes.length})${q('Your moves that dropped your Win% the most: before the move → after it, from your side. '+WinPct.SHORT,'winpct')}</span>
@@ -365,6 +368,6 @@ window.AStats=(()=>{
   function change(e){ const s=e.target.closest('[data-af]'); if(!s) return false;
     let v=s.value; if(s.dataset.af==='rmin'||s.dataset.af==='rmax') v=v===''?'':String(Math.max(0,Math.min(3500,+v||0)));
     F[s.dataset.af]=v; return true }
-  return {render,click,change,filter,quality,leftBook,prepOf,perfs,perfCell,bandsOf,classOf,
+  return {render,click,change,filter,quality,leftBook,prepOf,perfs,perfCell,bandsOf,classOf,classOfMove,
     get last(){ return last }, get F(){ return F }, set F(v){ F={...F0,...v} }, reset(){ F={...F0}; BANDCOL='all'; OPCOL='w'; OPEN=null }};
 })();

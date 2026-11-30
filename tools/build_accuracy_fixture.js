@@ -3,12 +3,14 @@
      node tools/build_accuracy_fixture.js games.ndjson > tests/fixtures/accuracy.json
    games.ndjson: Lichess's game export with computer analysis, e.g. (public games, CC0; no login)
      curl -H 'Accept: application/x-ndjson' \
-       'https://lichess.org/api/games/user/DrNykterstein?max=50&analysed=true&evals=true&accuracy=true&moves=false'
+       'https://lichess.org/api/games/user/DrNykterstein?max=50&analysed=true&evals=true&accuracy=true&division=true'
    Each case holds the inputs, what Lichess printed (games) or lila's own test target (lilaCases), and `expect`: this
-   reference's exact output, which a port must match to 1e-9. Only ids and evals are kept from the games. */
+   reference's exact output, which a port must match to 1e-9. From the games only ids, evals, the positions' piece
+   placement (for Accuracy.divide) and what Lichess printed are kept. */
 'use strict';
 const fs=require('fs'), path=require('path');
 const A=require(path.join(__dirname,'..','site','shared','accuracy.js'));
+const {Chess}=require(path.join(__dirname,'..','site','vendor','chess.js'));
 
 const r9=x=>x==null?null:Math.round(x*1e9)/1e9;
 const both=o=>({white:r9(o.white),black:r9(o.black)});
@@ -80,8 +82,11 @@ const GAMES=fs.readFileSync(src,'utf8').trim().split('\n').filter(Boolean).map(J
     /* Lichess judges only moves where its engine had a better line, and its export carries a line only with a
        judgment. So a move the formula would mark that Lichess left unmarked was the engine's own choice: */
     const bestPlayed=g.analysis.map((a,i)=>!a.judgment&&A.advice(evals[i],evals[i+1],(i%2===0)===firstWhite)?i:null).filter(i=>i!=null);
-    return {id:g.id,firstWhite,evals,bestPlayed,lichess:{white:side('white'),black:side('black'),judgments},
-      expect:expectFor(evals,firstWhite,null,bestPlayed)};
+    const c=new Chess(g.initialFen||undefined), fens=[c.fen().split(' ')[0]];
+    for(const m of (g.moves||'').split(' ').filter(Boolean)){ if(!c.move(m)) break; fens.push(c.fen().split(' ')[0]) }
+    const division=g.division?{middle:g.division.middle??null,end:g.division.end??null}:null;
+    const ex=expectFor(evals,firstWhite,A.divide(fens),bestPlayed); ex.division=A.divide(fens);
+    return {id:g.id,firstWhite,evals,fens,bestPlayed,lichess:{white:side('white'),black:side('black'),judgments,division},expect:ex};
   });
 
 const out={
@@ -90,7 +95,8 @@ const out={
     'the side to move is mated), null unknown. expect = the reference output (match to 1e-9). Games: public Lichess '+
     'games (CC0) with the accuracy, ACPL and judgments Lichess printed; Lichess rounds accuracy and ACPL to integers. '+
     'Lichess now keeps the start position’s own eval but doesn’t export it, so a game can be off by one point '+
-    'against Lichess (see knownOff). bestPlayed: plies where the move played was Lichess\u2019s engine\u2019s choice (it marks '+
+    'against Lichess (see knownOff). fens: each position\u2019s piece placement, the start first; lichess.division is '+
+    'Lichess\u2019s own split (Accuracy.divide must match it). bestPlayed: plies where the move played was Lichess\u2019s engine\u2019s choice (it marks '+
     'only moves with a better line), inferred from the export: those get no mark.',
   built:'tools/build_accuracy_fixture.js',
   winPct:WINPCT, move:MOVE, lilaCases:LILA, edge:EDGE, games:GAMES,
