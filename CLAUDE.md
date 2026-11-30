@@ -59,6 +59,9 @@ Start every session with `git pull` (the Mac copy has fallen weeks behind GitHub
   - add the kit's HANDOFF "Version N" if shared code changed
 
 ## Key decisions (don't undo)
+- **Accuracy and move marks are Lichess's, from `shared/accuracy.js`** (30 Nov 2026, PR #54): the kit, the Mac Workstation
+  and Proph use the same rules (the last two keep copies tested against `tests/fixtures/accuracy.json`). Change the
+  rules here first, rebuild the fixture (`tools/build_accuracy_fixture.js`), then the copies.
 - **One codebase, PARITY's direction** (8 Nov 2026): shared modules live in this public repo and the private kit pulls a pinned copy, so private code never has to be scrubbed to go public.
 - **Full feature parity with the private site** except the data (his ask, Nov 2026).
 - **Chess Lab packs were retired** (13 Nov 2026). Friends upload their own PGNs or usernames instead. Blunder check comes from Analyze my games. Analyzed games are kept and open at the move. A browser that had a pack keeps its data (`Store.migrate`).

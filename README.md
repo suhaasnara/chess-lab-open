@@ -67,7 +67,7 @@ It was called Chess Lab Open until November 2026. The repository name and the we
   your performance rating (US Chess's formula for US Chess ratings, FIDE's method
   otherwise, the 400-point rule) and your score against expectation, charts, your
   openings, when you leave the book, move quality by colour and phase, accuracy
-  over time, conversion from +2 and saves from −2. Save the costliest positions as
+  (Lichess's, by phase and over time), conversion from +2 and saves from −2. Save the costliest positions as
   drills; each save is a set you can remove again. There's a "Try it with
   CoachSuhaas" demo button.
 - **Drills** — two kinds: **Your mistakes** (find the move you should have played)
@@ -99,7 +99,7 @@ It was called Chess Lab Open until November 2026. The repository name and the we
   (the same position with them to move: their best reply, or any within half a pawn of it), then your move (any of
   Stockfish's top three within 0.3 pawns of the best). Saved with your drills, in the same removable set.
 - **The game view** — every analyzed game is kept in your browser, so each drill, blunder check, costly moment and
-  game in the report opens its game at the move: the board, the moves marked ?! / ? / ?? by the Win% they lost, an eval
+  game in the report opens its game at the move: the board, the moves marked ?! / ? / ?? as Lichess marks them, an eval
   graph, and buttons to train that position (over-the-board PGN games too). The last report comes back after a reload
   without fetching or analyzing anything again.
 - **On a phone** — Openings notes, Guess the move, Calculation and Endgame solutions open in a **reader**: the board on
