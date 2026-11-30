@@ -244,11 +244,12 @@ html.navhid nav.tabs{transform:translateY(calc(-100% - env(safe-area-inset-top,0
 }
 /* Right / wrong on the board (colour direction A, 18 Nov 2026; both sites): a teal or orange wash over the move's squares,
    and on its destination a ✓ / ✗ badge, so the verdict never rests on colour alone (WCAG 1.4.1). Teal against orange
-   differs in lightness too, so it stays apart for colour-blind eyes. board.js flash() marks the last square .flash-to. */
+   differs in lightness too, so it stays apart for colour-blind eyes. board.js flash() marks the last square .flash-to. The badge is centred on the square's top-right corner, clear of
+   the piece (on an edge square it hangs past the board). */
 .sq.flash-good::before,.sq.flash-bad::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;animation:sqflash .9s ease-out forwards}
 .sq.flash-good::before{background:var(--sq-good)}
 .sq.flash-bad::before{background:var(--sq-bad)}
-.sq.flash-to.flash-good::after,.sq.flash-to.flash-bad::after{position:absolute;top:3%;right:3%;z-index:4;width:34%;height:34%;border-radius:50%;
+.sq.flash-to.flash-good::after,.sq.flash-to.flash-bad::after{position:absolute;top:-17%;right:-17%;z-index:4;width:34%;height:34%;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font:700 clamp(9px,2.2vmin,16px)/1 var(--sans);color:#fff;
   box-shadow:0 0 0 1.5px rgba(255,255,255,.9);pointer-events:none;animation:sqflash .9s ease-in forwards}
 .sq.flash-to.flash-good::after{content:"\2713";background:var(--mark-good)}
