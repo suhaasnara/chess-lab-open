@@ -136,6 +136,23 @@ async function drillId(prefix,fen,uci){
 /* ---------- Evals ---------- */
 /* Lichess winning chances, p in pawns, result -1..1 from the mover's side of the sign. */
 const wc=p=>2/(1+Math.exp(-0.368208*Math.max(-15,Math.min(15,p))))-1;
+/* Lichess's marks for a game (shared/accuracy.js, 30 Nov 2026: the same rules as the Workstation and the app).
+   evs[i]: pawns from White's side after ply i (±99 = mate); analysis: Lichess's own per-ply evals ({eval} / {mate})
+   where the game has them; ef: '1' where the move was the engine's first choice (no mark there, as Lichess).
+   accEvals: one eval per position, the start (+0.15, Lichess's) first. gameMarks: per ply 'inacc' | 'mist' | 'blun' | ''. */
+function accEvals(evs,analysis){
+  const out=[Accuracy.INITIAL];
+  for(let i=0;i<evs.length;i++){ const a=analysis&&analysis[i];
+    if(a&&a.mate!=null) out.push({mate:a.mate});
+    else if(a&&a.eval!=null) out.push(a.eval);
+    else{ const v=evs[i]; out.push(v==null?null:Math.abs(v)>=99?{mate:v>0?1:-1}:Math.round(v*100)) } }
+  return out;
+}
+const MARK={inaccuracy:'inacc',mistake:'mist',blunder:'blun'};
+function gameMarks(evs,analysis,ef){
+  const E=accEvals(evs,analysis);
+  return E.slice(1).map((e,i)=>MARK[Accuracy.advice(E[i],e,i%2===0,!!ef&&ef[i]==='1')]||'');
+}
 /* When a reviewed item comes back (Drills, Endgames, Blunder check: solved 3, 7, then 21 days later; a miss the next day),
    in words for the result strip (26 Nov 2026, roadmap #258: say what was recorded and when it comes back).
    okN: how many solves in a row, counting this one. */

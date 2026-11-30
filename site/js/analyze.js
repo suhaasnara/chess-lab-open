@@ -150,7 +150,8 @@ let stopReq=false;
 /* where a game's evals come from: 'lichess' (server analysis), 'file' (evals in the PGN), 'standard' / 'deep' (here) */
 async function evalsFor(game,budget,onStep){
   if(game.analysis){ game.evsrc=game.site==='lichess'?'lichess':'file';
-    return game.analysis.map(a=>a.mate!=null?(a.mate>0?MATE/100:-MATE/100):(a.eval||0)/100);
+    /* mate 0: the side to move is mated (after ply i, Black is to move when i is even) */
+    return game.analysis.map((a,i)=>a.mate!=null?((a.mate>0||(a.mate===0&&i%2===0))?MATE/100:-MATE/100):(a.eval||0)/100);
   }
   const m=budget.mode||'standard', depth=DEPTH[m];
   const cached=budget.cache?evCache.get(game.id,m):null; if(cached){ game.evsrc=cached.m; if(cached.f) game.ef=cached.f; return cached.e }
@@ -174,17 +175,20 @@ async function evalsFor(game,budget,onStep){
   game.evsrc=m; game.ef=ef;
   return evs;
 }
-/* Marks for the user's moves: winning-chance drops (White-side evals, kit thresholds 0.1/0.2/0.3 on the -1..1 scale).
-   Also every move of yours with its Win% lost (moves[]), for Move quality. */
+/* Marks for the user's moves: Lichess's (gameMarks: 5 / 10 / 15 Win% points, its mate rules, none on the engine's own
+   move; 0.1 / 0.2 / 0.3 on the -1..1 scale). Also every move of yours with its Win% lost (moves[], Lichess's Win%, and
+   its mark), for Move quality. */
 function markGame(game,evs){
   const sign=game.color==='w'?1:-1;
   const out={inacc:0,mist:0,blun:0,drops:[],conv:null,save:null,punish:[],moves:[],bcand:[]};
-  let prev=0.2; /* a shade for White at the start */
+  let prev=0.15; /* a shade for White at the start (Lichess's +0.15) */
   let reachedWin=false,reachedLoss=false;
   const g=new Chess(); const fens=[g.fen()];
   for(const san of game.moves){ if(!g.move(san)) break; fens.push(g.fen()) }
   const n=Math.min(evs.length,game.moves.length);
   const top=i=>!!game.ef&&game.ef[i]==='1';   /* the move played at ply i was the engine's first choice: no drop is counted on it */
+  const kinds=gameMarks(evs.slice(0,n),game.analysis,game.ef), acc=Accuracy.moves(accEvals(evs.slice(0,n),game.analysis),true);
+  const lost=i=>{ const m=acc.find(x=>x.ply===i); return m&&!top(i)?Math.max(0,m.before-m.after):0 };
   for(let i=0;i<n;i++){
     const moverIsMe=(i%2===0?'w':'b')===game.color;
     const cur=evs[i];
@@ -205,13 +209,13 @@ function markGame(game,evs){
     }
     if(moverIsMe){
       const drop=top(i)?0:(wc(prev)-wc(cur))*sign;
-      out.moves.push({ply:i,winLost:Math.max(0,50*drop),before:prev*sign,after:cur*sign});
+      out.moves.push({ply:i,winLost:lost(i),kind:kinds[i]||'',before:prev*sign,after:cur*sign});
       /* a Blunder check candidate (the kit's tools/blundercheck rule): your Win% fell 15+ points from 30% or more */
       const w0=WinPct.pct(prev*sign), w1=WinPct.pct(cur*sign);
       if(!top(i)&&w0>=30&&w0-w1>=15&&fens[i]&&fens[i+1]){ const c=bcCand(fens[i],game.moves[i]);
         if(c) out.bcand.push({ply:i,fen:fens[i],san:game.moves[i],uci:c.uci,nul:c.nul,w0,w1,after:fens[i+1],reply:game.moves[i+1]||''}) }
-      if(drop>=0.1){
-        const kind=drop>=0.3?'blun':drop>=0.2?'mist':'inacc'; out[kind]++;
+      if(kinds[i]){
+        const kind=kinds[i]; out[kind]++;
         if(kind!=='inacc') out.drops.push({ply:i,fen:fens[i],san:game.moves[i],drop:+drop.toFixed(2),before:prev,after:cur,
           best:game.analysis&&game.analysis[i]&&game.analysis[i].best||null});
       }
@@ -485,21 +489,21 @@ function restore(){
 function live(id){ const g=LAST&&LAST.games.find(x=>x.id===id); if(!g) return null; const r=LASTR&&LASTR[2].find(x=>x.game.id===id); return {game:g,evs:r?r.marks.evs:null} }
 
 /* ---------- Phases and accuracy ----------
-   Phases as Lichess divides a game: the middlegame starts when 10 or fewer major and minor pieces are left, or a back
-   rank is sparse (fewer than 4 of a side's own pieces on it); the endgame when 6 or fewer major and minor pieces are left.
-   Accuracy per move is Lichess's: 103.1668 × e^(−0.04354 × drop in win %) − 3.1669, the win % from your side. */
-function phaseOf(g){ let mm=0, wb=0, bb=0; for(const [r,row] of g.board().entries()) for(const p of row){ if(!p) continue; if(p.type!=='k'&&p.type!=='p') mm++; if(r===7&&p.color==='w') wb++; if(r===0&&p.color==='b') bb++ }
-  return mm<=6?'endgame':(mm<=10||wb<4||bb<4)?'middlegame':'opening' }
-/* accuracy per phase; also the phase of each of your moves (phase.at[ply]) for Move quality by phase */
+   Lichess's, from shared/accuracy.js (30 Nov 2026; the same as the Workstation and the app): the game split as Lichess's
+   Divider splits it (Accuracy.divide), and per phase Lichess's game accuracy for your side (a volatility-weighted mean and
+   a harmonic mean of your moves' accuracy, averaged), the eval before the phase included. One number per game and phase
+   (opening / middlegame / endgame: [x]), so averaging over rows gives the average game's figure; phase.game is the whole
+   game's accuracy, phase.at[ply] the phase of each of your moves (Move quality by phase). */
 function phaseAccuracy(game,evs){
-  const out={opening:[],middlegame:[],endgame:[]}, at={}, g=new Chess(); let prev=0.2, phase='opening';
-  const winPct=(ev,mover)=>50+50*wc((mover==='w'?1:-1)*ev);
-  for(let i=0;i<game.moves.length&&i<evs.length;i++){ const mover=g.turn(); const before=prev; const m=g.move(game.moves[i],{sloppy:true}); if(!m) break;
-    const cur=evs[i]==null?before:evs[i]; prev=cur; if(phase!=='endgame'){ const p=phaseOf(g); if(p==='endgame'||phase==='opening') phase=p }
-    if(mover!==game.color) continue;
-    at[i]=phase;
-    const drop=Math.max(0,winPct(before,mover)-winPct(cur,mover)); out[phase].push(Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*drop)-3.1669))) }
+  const g=new Chess(), fens=[g.fen()];
+  for(let i=0;i<game.moves.length&&i<evs.length;i++){ if(!g.move(game.moves[i],{sloppy:true})) break; fens.push(g.fen()) }
+  const E=accEvals(evs.slice(0,fens.length-1),game.analysis), div=Accuracy.divide(fens), side=game.color==='w'?'white':'black';
+  const ph=Accuracy.phases(E,true,div)[side], out={opening:[],middlegame:[],endgame:[]}, at={};
+  for(const k in out) if(ph[k]!=null) out[k].push(ph[k]);
+  const phaseAt=ply=>div.middle==null||ply<div.middle?'opening':div.end!=null&&div.end<=ply?'endgame':'middlegame';
+  for(let i=0;i+1<fens.length;i++) if((i%2===0?'w':'b')===game.color) at[i]=phaseAt(i+1);
   Object.defineProperty(out,'at',{value:at,enumerable:false});
+  Object.defineProperty(out,'game',{value:Accuracy.game(E,true)[side],enumerable:false});
   return out }
 let LAST=null, LASTR=null, LASTBC=[];
 
@@ -716,7 +720,7 @@ function init(){
     if(AStats.click(e)&&LASTR) renderReport(...LASTR) });
   $('a-report').addEventListener('change',e=>{ if(AStats.change(e)&&LASTR) renderReport(...LASTR) });
 }
-window.AnalyzeTab={LIMIT,getFrom,init,verifyDrill,saveDrills,evCache,phaseAccuracy,phaseOf,run,markGame,fetchLichess,fetchChesscom,evalsFor,yearlyOf,drillSets,removeSet,addFile,bench,DEPTH,
+window.AnalyzeTab={LIMIT,getFrom,init,verifyDrill,saveDrills,evCache,phaseAccuracy,run,markGame,fetchLichess,fetchChesscom,evalsFor,yearlyOf,drillSets,removeSet,addFile,bench,DEPTH,
   readFiles,   /* as "Choose .pgn files": also a file opened in the app (shared/native.js, roadmap #34): [{name, text()}] */
   restore,live,findBlunderChecks,bcCandidates,BCMAX,get blunderChecks(){ return LASTBC },
   get files(){ return FILES },

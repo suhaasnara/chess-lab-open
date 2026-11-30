@@ -1389,9 +1389,12 @@ section('t46: Analyze — blitz option, results by colour and rating band (all g
   assert(/From all 3 fetched games/.test(rep)&&has('White','1','100%')&&has('Black','2','50%'),'results by colour use every fetched game');
   assert(has('1400–1599','1','100%')&&has('1600–1799','1','100%')&&has('2200–2399','1','0%'),'results by opponent rating band (200-point bands)');
   assert(/Move quality/.test(rep)&&/By phase/.test(rep)&&/of your moves in \d+ analyzed games/.test(rep),'accuracy and move quality by phase, from the analyzed games (sample stated)');
-  const pa=w.AnalyzeTab.phaseAccuracy({color:'w',moves:mv.split(' ')},[30,25,35,30,35,30,35,30,40,30,35,30].map(x=>x/100));
-  assert(pa.opening.length===6&&pa.opening.every(a=>a>90),'steady moves score high in the opening ('+pa.opening.map(Math.round).join(',')+')');
-  assert(w.AnalyzeTab.phaseOf(new w.Chess('4k3/8/8/8/8/8/8/R2QK2R w - - 0 1'))==='endgame'&&w.AnalyzeTab.phaseOf(new w.Chess())==='opening','phase rule: 6 or fewer major/minor pieces = endgame');
+  const quiet=w.AnalyzeTab.phaseAccuracy({color:'w',moves:mv.split(' ')},[30,25,35,30,35,30,35,30,40,30,35,30].map(x=>x/100));
+  assert(quiet.game>90&&!quiet.opening.length&&Object.keys(quiet.at).length===6,'a game that never reaches a middlegame has a game accuracy but no phases (as Lichess)');
+  const trade='e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nxd4 Qxd4 Qf6 Qxf6 gxf6 Nc3 c6 Be3 d5'.split(' ');   /* the middlegame starts at 10 pieces, after 6...gxf6 */
+  const pa=w.AnalyzeTab.phaseAccuracy({color:'w',moves:trade},[30,25,35,30,35,30,35,30,40,30,35,30,40,30,35,30].map(x=>x/100));
+  assert(pa.opening.length===1&&pa.opening[0]>90&&pa.middlegame.length===1&&pa.game>90&&Object.keys(pa.at).length===8&&pa.at[12]==='middlegame','steady moves score high: one Lichess accuracy per game and phase ('+pa.opening.map(Math.round).join(',')+' / '+pa.middlegame.map(Math.round).join(',')+')');
+  assert(w.Accuracy.divide(['4k3/8/8/8/8/8/8/R2QK2R w - - 0 1']).middle===null&&w.Accuracy.divide([new w.Chess().fen()]).middle===null&&w.Accuracy.divide([new w.Chess().fen(),'4k3/8/8/8/8/8/8/R2QK2R w - - 0 1']).end===1,'phase split (Lichess\u2019s Divider): 6 or fewer major/minor pieces = endgame, after a middlegame');
   assert(w.document.querySelector('[data-optab="b"]')&&w.document.querySelector('[data-oppane="b"]').hidden,'openings split into White / Black tabs');
 }
 
@@ -2581,6 +2584,7 @@ await require('./launchfixes')(H);   /* the 27 Nov 2026 launch fixes */   /* the
 await require('./launchwants')(H);   /* the 27 Nov 2026 launch wants (roadmap #277, #279, #399) */
 await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes back the next day (roadmap #402) */
 await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
+await require('./accuracy')(H);   /* shared/accuracy.js: Lichess's accuracy, against tests/fixtures/accuracy.json */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);

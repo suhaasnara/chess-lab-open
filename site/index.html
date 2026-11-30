@@ -709,7 +709,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
     <h4>From the evaluation</h4>
     <div class="hgrid"><span>0.0 (level)</span><b>50%</b><span>+1</span><b>about 59%</b><span>+2</span><b>about 68%</b><span>+3</span><b>about 75%</b><span>+5</span><b>about 86%</b></div>
     <h4>How each of your moves is judged</h4>
-    <ul class="hlist"><li><b>Inaccuracy:</b> it gives away 5 points of Win% or more.</li><li><b>Mistake:</b> 10 points or more.</li><li><b>Blunder:</b> 15 points or more.</li></ul>
+    <ul class="hlist"><li><b>Inaccuracy:</b> it gives away 5 points of Win% or more.</li><li><b>Mistake:</b> 10 points or more.</li><li><b>Blunder:</b> 15 points or more.</li><li><b>Forced mates:</b> letting your opponent force mate is a blunder, a mistake if you were already worse than −7, an inaccuracy below −10. Missing a forced mate you had is judged the same way.</li><li>A move that was Stockfish’s own first choice is never marked.</li></ul>
     <p>A pawn matters most when the game is level: +1 to −1 costs 18 points, but +5 to +3 only 11. Below 15% no move can be a
        blunder, because there aren’t 15 points left to lose.</p>
     <p class="note">Where you see it: Analyze my games, Drills and Blunder check. Lichess explains it at
@@ -863,6 +863,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <script src="shared/puzzles.js?v=__V__"></script>
 <script src="shared/help.js?v=__V__"></script>
 <script src="shared/winpct.js?v=__V__"></script>
+<script src="shared/accuracy.js?v=__V__"></script>
 <script src="shared/perf.js?v=__V__"></script>
 <script src="shared/yearly.js?v=__V__"></script>
 <script src="shared/reader.js?v=__V__"></script>
