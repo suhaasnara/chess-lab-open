@@ -20,6 +20,16 @@ Narayanan — see [LICENSE](LICENSE).
 - **chess.js 0.10.3** (`site/vendor/chess.js`) — © Jeff Hlywa,
   **BSD-2-Clause** ([`site/vendor/LICENSE-chessjs.txt`](site/vendor/LICENSE-chessjs.txt)).
 
+## Methods and test data
+
+- **Accuracy** (`site/shared/accuracy.js`) — Lichess's accuracy method
+  ([lichess.org/page/accuracy](https://lichess.org/page/accuracy)): Win%, move and game accuracy, average
+  centipawn loss and the inaccuracy / mistake / blunder rules. Written here from scratch; the constants and rules
+  were read from [lila](https://github.com/lichess-org/lila) (AGPL-3.0) and
+  [scalachess](https://github.com/lichess-org/scalachess) (MIT). No lila code is copied.
+- **Accuracy test games** (`tests/fixtures/accuracy.json`) — evals and Lichess's printed accuracy for 50 public
+  games from lichess.org (game data **CC0**), plus lila's own test targets.
+
 ## Board and pieces
 
 - **Pieces: "cburnett"** (`site/assets/pieces/cburnett/*.svg`) — by

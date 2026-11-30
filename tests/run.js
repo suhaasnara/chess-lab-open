@@ -2581,6 +2581,7 @@ await require('./launchfixes')(H);   /* the 27 Nov 2026 launch fixes */   /* the
 await require('./launchwants')(H);   /* the 27 Nov 2026 launch wants (roadmap #277, #279, #399) */
 await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes back the next day (roadmap #402) */
 await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
+await require('./accuracy')(H);   /* shared/accuracy.js: Lichess's accuracy, against tests/fixtures/accuracy.json */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);
