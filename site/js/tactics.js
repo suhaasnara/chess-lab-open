@@ -239,7 +239,7 @@ function status(tone,head,rest){ const el=$('t-status-box'); el.className='statu
 let libP=null, sliceP=null;
 /* the whole set (2.9 MB, 720 KB gzipped): the Tactics tab, and Today when its slice won't do */
 function ensure(){
-  return libP||(libP=fetch(Site.url('tactics')).then(r=>r.json()).then(j=>{ LIB=j; SLICE=false;
+  return libP||(libP=fetch(Site.url('tactics')).then(r=>r.json()).then(j=>{ LIB=j; SLICE=false; RANGE=null;
       if(S.cur) S.cur=LIB.find(z=>z.id===S.cur.id)||S.cur;   /* the same puzzle from the slice: the whole set's copy, so Next finds its place */
       dispatchEvent(new Event('tactics-lib')); renderHeader(); renderFilters(); renderL(); if(!S.cur) first() })
     .catch(()=>{ LIB=LIB||[]; SLICE=false; LOADFAIL=true; $('t-list').innerHTML='<p class="empty">The puzzle library could not load. Check the connection and open the tab again.</p>' }));
@@ -252,7 +252,8 @@ function ensureToday(serves){
   if(sliceP) return sliceP.then(()=>SLICE&&!libP&&!serves(LIB)?ensure():undefined);   /* a new day on a page left open */
   return sliceP=fetch(Site.url('tacticsToday')).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json() })
     .then(j=>{ if(libP||!Array.isArray(j)||!serves(j)) return ensure();
-      LIB=j; SLICE=true; dispatchEvent(new Event('tactics-lib')); renderHeader() })
+      LIB=j; SLICE=true; dispatchEvent(new Event('tactics-lib')); renderHeader();
+      if(!S.cur) first() })   /* as with the whole set: a puzzle on Tactics' board, even when Today opens on a drill (polish.js on CI, 1 Dec 2026) */
     .catch(()=>ensure());
 }
 function init(){

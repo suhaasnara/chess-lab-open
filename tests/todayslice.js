@@ -48,6 +48,18 @@ module.exports=async H=>{
     w.close();
   }
 
+  section('t141b: with a drill first on Today, Tactics still has a puzzle on its board from the slice (as with the whole set)');
+  {
+    const dr={id:'aTEST0001',fen:'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3',opp:'X',date:'2026.11.01',played:'Bc4',color:'w',before:0.3,drop:10,site:'lichess'};
+    const {w}=await makePage({beforeLoad:seed({adrills:[dr]})});
+    await sleep(300);
+    const cur=w.TacticsTab.state.cur;
+    assert(w.TodayTab.hosted==='drill'&&w.TacticsTab.slice&&cur&&slIds.has(cur.id),'Today hosts the drill; Tactics\' board has a puzzle from the slice');
+    await w.TacticsTab.ensure(); await sleep(30);
+    assert(w.TacticsTab.state.cur===w.TacticsTab.lib.find(x=>x.id===cur.id),'the whole set keeps that puzzle (its own copy)');
+    w.close();
+  }
+
   section('t142: Today loads the whole set when the slice can\'t make the plan');
   {
     const out=FULL.find(z=>!slIds.has(z.id)), DAY=864e5;
