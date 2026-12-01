@@ -51,7 +51,9 @@ function renderL(){
       meta:`${isDue(d,p)?'<span class="tag info">Due</span> ':''}<span class="src">${esc(SITE[d.site]||d.site||'Game')}</span> · ${esc(d.date||'')} · ${d.color==='w'?'W':'B'} · −${WinPct.pts(d.drop)} Win%`,
       right:TV.dots([[st?(st.ok?'good':'bad'):'','Find the move']]),current:!!(S.cur&&S.cur.id===d.id),data:{id:d.id}}) }).join('');
   el.classList.toggle('isempty',!list.length);
-  if(!list.length) el.innerHTML=all.length?'<p class="empty">No drills match these filters.</p>':'<p class="empty">No drills yet. Run <a href="#analyze"><b>Analyze my games</b></a>, then press <b>Save</b> in its <b>Drills from these games</b> card near the top of the report. <a href="#help?drills">How drills work</a></p>';
+  /* nothing saved yet: a way there, not a dead end (1 Dec 2026, roadmap #286): the button opens Analyze my games with the
+     username box focused */
+  if(!list.length) el.innerHTML=all.length?'<p class="empty">No drills match these filters.</p>':'<div class="empty" id="d-empty"><p style="margin:0">No drills yet. Drills are the positions from your own games where a better move was there. Type your Lichess or Chess.com username in Analyze my games, then press <b>Save</b> on its <b>Drills from these games</b> card.</p><span class="btns" style="margin-top:10px;display:flex"><a class="btn primary" href="#analyze?focus=user" id="d-analyze">Analyze my games</a><a class="btn" href="#help?drills">How drills work</a></span></div>';
   const none=!all.length&&!S.cur;   /* nothing to train yet: no buttons that do nothing */
   for(const id of ['d-next','d-show','d-hint']) $(id).disabled=none;
   $('d-lichess').hidden=none; $('d-gamecard').hidden=!S.cur; $('drills').classList.toggle('nodata',none);

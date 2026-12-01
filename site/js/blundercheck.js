@@ -36,7 +36,8 @@ function render(){
       meta:`${esc(SITE[d.site]||d.site||'')} · ${esc(d.date||'')}${d.strong?' · 2200+':''} · ${s==='solved'?'✓ solved':s==='missed'?'✗ missed':s==='due'?'due':'new'}`,
       right:TV.dots([[s==='solved'?'good':s==='missed'?'bad':'','Both steps']]),current:!!(S.cur&&S.cur.id===d.id),data:{id:d.id}}) }).join('');
   el.classList.toggle('isempty',!shown.length);
-  if(!L.length) el.innerHTML='<p class="empty">No positions yet. Run <a href="#analyze"><b>Analyze my games</b></a>: after the games, it finds the threat you missed in each of your biggest blunders. Save them with your drills and they come here.</p>';
+  /* nothing saved yet: a way there (1 Dec 2026, roadmap #286), Analyze my games with the username box focused */
+  if(!L.length) el.innerHTML='<div class="empty" id="bc-empty"><p style="margin:0">No positions yet. Analyze my games finds the threat you missed in each of your biggest blunders; save them with your drills and they come here.</p><span class="btns" style="margin-top:10px;display:flex"><a class="btn primary" href="#analyze?focus=user" id="bc-analyze">Analyze my games</a></span></div>';
   else if(!shown.length) el.innerHTML='<p class="empty">Nothing here: every position is done for now. Solved ones come back after 3, 7 and 21 days.</p>';
   for(const id of ['bc-next','bc-show']) $(id).disabled=!L.length;
   $('blundercheck').classList.toggle('nodata',!L.length&&!S.cur);   /* 19 Nov 2026: no positions yet, so no empty board and no buttons that do nothing */

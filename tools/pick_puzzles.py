@@ -57,6 +57,8 @@ def main(src, out_path):
     out.sort(key=lambda p: p['id'])
     json.dump(out, open(out_path, 'w'), separators=(',', ':'))
     print(f'{len(out)} puzzles -> {out_path}')
+    import build_tactics_today   # Today's slice of the set (roadmap #400)
+    build_tactics_today.main(out_path, os.path.join(os.path.dirname(out_path), 'tactics-today.json'))
 
 if __name__ == '__main__':
     if len(sys.argv) != 3:

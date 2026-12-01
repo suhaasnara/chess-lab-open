@@ -102,7 +102,7 @@ module.exports=async H=>{
     w.Store.put('tactics-progress',{x:{ok:true,t:Date.now()}}); w.ProgressTab.render();
     assert(d.querySelectorAll('#p-stats .pearn').length===5,'… and a tile with something in it drops its tip');
     w.location.hash='#today'; await sleep(150);
-    assert(d.querySelector('#td-note a#td-analyze[href="#analyze"].btn'),'Today with no games: an Analyze my games button where the drills go');
+    assert(d.querySelector('#td-note a#td-analyze[href="#analyze?focus=user"].btn'),'Today with no games: an Analyze my games button where the drills go');
   }
 
   section('t102: Analyze my games says plainly when it is offline, rate-limited or gets no answer, and Stop ends a fetch (roadmap #276)');
