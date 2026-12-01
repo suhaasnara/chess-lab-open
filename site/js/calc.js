@@ -29,7 +29,9 @@ function list(){
 let RNG=null;
 const sideOf=z=>{ try{ return new Chess(z.fen).turn()==='w'?'Black':'White' }catch(e){ return '' } };   /* the setup move is the opponent's */
 function chipFor(r){ return !r?['','—']:r.score>=1?['ok','✓']:r.score>0?['part',Math.round(r.score*100)+'%']:['bad','✗'] }
+let scoreSet=false;
 function renderList(){
+  if(!scoreSet&&$('cc-score')){ scoreSet=true; $('cc-score').open=!Object.keys(prog()).length }   /* how the score works: open until the first result */
   if(LIB&&LIB.length&&!RNG){ const rs=LIB.map(z=>z.rating), lo=Math.floor(Math.min(...rs)/100)*100, hi=Math.ceil(Math.max(...rs)/100)*100;   /* rating: two handles, 100-point steps */
     RNG=Controls.range($('cc-range'),{label:'Puzzle rating',min:lo,max:hi,step:100,lo:S.lo==null?lo:S.lo,hi:S.hi==null?hi:S.hi,onChange:(a,b)=>{ S.lo=a<=lo?null:a; S.hi=b>=hi?null:b; renderList() }}) }
   $('cc-lens').innerHTML=TV.chips('','len',LENS,S.len)+TV.chips('','st',STS,S.st);

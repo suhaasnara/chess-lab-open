@@ -58,6 +58,9 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <h2 style="margin:6px 0 8px">Train on your own games</h2>
       <p class="welcomelead">Think Ahead turns your games into a report card and drills, with puzzles, openings and endgames around them. No account, and nothing is uploaded.</p>
       <p class="note welcomeapp" id="welcome-app" hidden></p><!-- in the app: its first-launch lines (js/native.js welcomeInline), instead of a second welcome -->
+      <!-- first visit: the level today's puzzles start at (js/today.js levelRow; 1 Dec 2026, roadmap #286) -->
+      <div class="chips welcomelevel" id="welcome-level" role="group" aria-label="Your level"><span class="welcomelevlab">Your level</span><button type="button" class="chip" data-level="1200" aria-pressed="false" title="New to chess: puzzles from 1200">New</button><button type="button" class="chip" data-level="1500" aria-pressed="true" title="Club player: puzzles from 1500">Club</button><button type="button" class="chip" data-level="1800" aria-pressed="false" title="Strong player: puzzles from 1800">Strong</button></div>
+      <p class="note welcomelevelnote" id="welcome-levelnote">Puzzles start near 1500. Your puzzle rating moves from there.</p>
       <div class="btns" style="margin-top:10px"><a class="btn primary" href="#analyze" id="welcome-go">Analyze my games</a><button class="btn" id="welcome-try" type="button">Just try a puzzle</button></div>
       <details class="welcomemore" id="welcome-more"><summary>How it works</summary>
       <ul class="welcomelist">
@@ -277,6 +280,15 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <h2>Calculation</h2>
       <p class="note" style="margin-top:0">See the whole line before you play it: enter your moves <b>and</b> the replies you expect, then Submit.
          Hard, long Lichess puzzles (4+ moves for you, rated 2200 to 2800), graded against the solution, with Stockfish judging other first moves. <a href="#help?pages">What is each page for?</a></p>
+      <!-- open until the first result (js/calc.js renderList; 1 Dec 2026, roadmap #286) -->
+      <details class="ccscore" id="cc-score"><summary>How the score works</summary>
+        <ul class="note">
+          <li><b>The whole line right:</b> 100%, solved ✓.</li>
+          <li><b>Right first move, then a different one:</b> the share of the solution you had right before it differed (your moves and the replies), and never less than 50%.</li>
+          <li><b>A different first move:</b> Stockfish checks it. As good as the solution’s (within 0.1 of its winning chances): 50%. Otherwise 0% ✗.</li>
+          <li>Your best score on each puzzle is kept. The clock shows how long you took; it doesn’t change the score.</li>
+        </ul>
+      </details>
       <div class="tvfilters"><div id="cc-range"></div></div>
       <div id="cc-lens"></div>
       <div class="btns" style="margin-top:14px"><button class="btn primary" id="cc-start" type="button">Start · next unsolved</button></div>

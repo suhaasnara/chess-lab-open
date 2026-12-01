@@ -1937,7 +1937,7 @@ section('t59: Chess Lab packs retired (13 Nov 2026) — a browser that loaded on
   assert(S.get('adrills').map(d=>d.id).join()===dC.id&&!(S.get('abc')||[]).length,'only the ordinary drill stays');
   assert(JSON.stringify(S.get('adrills-progress'))===JSON.stringify(P0)&&!Object.keys(S.get('bc-progress')).length,'their results go; the other result is untouched');
   w.location.hash='#blundercheck'; await sleep(60);
-  assert(/Run Analyze my games/.test($('bc-list').textContent),'an empty Blunder check says where positions come from now');
+  assert(/Analyze my games finds the threat/.test($('bc-list').textContent)&&$('bc-analyze'),'an empty Blunder check says where positions come from now, with a button there (roadmap #286)');
 
   /* storage full during the move: nothing is deleted, it runs again next time */
   { const {w:w2}=await makePage({beforeLoad:w=>{ seed(w.localStorage); const SP=w.Storage.prototype, real=SP.setItem;
@@ -2588,6 +2588,7 @@ await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes bac
 await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
 await require('./accuracy')(H);   /* shared/accuracy.js: Lichess's accuracy, against tests/fixtures/accuracy.json */
 await require('./todayslice')(H);   /* Today's puzzles from a small slice of the set (roadmap #400) */
+await require('./emptystates')(H);   /* empty states that lead somewhere, a level on the first visit, Calculation's score (roadmap #286) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);

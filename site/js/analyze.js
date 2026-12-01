@@ -663,9 +663,13 @@ function yearlyOf(all,sc){
 }
 function uciOf(fen,san){ const g=new Chess(fen); const m=g.move(san,{sloppy:true}); return m?m.from+m.to+(m.promotion||''):null }
 
-/* #analyze?site=lichess|chesscom&u=<name>: fill the form (from a link, e.g. the private Chess Lab); you press Fetch yourself */
+/* #analyze?site=lichess|chesscom&u=<name>: fill the form (from a link, e.g. the private Chess Lab); you press Fetch yourself.
+   #analyze?focus=user: the username box focused, ready to type (the empty Drills, Blunder check and Today; 1 Dec 2026,
+   roadmap #286); a PGN file chosen before goes back to Lichess, whose box it is. */
 function prefill(){ const m=location.hash.match(/^#analyze\?(.*)$/); if(!m) return; const q=new URLSearchParams(m[1]);
-  if(q.get('site')==='lichess'||q.get('site')==='chesscom') $('a-site').value=q.get('site'); if(q.get('u')) $('a-user').value=q.get('u').slice(0,40); if(q.get('blitz')==='1'&&$('a-blitz')) $('a-blitz').checked=true }
+  if(q.get('site')==='lichess'||q.get('site')==='chesscom') $('a-site').value=q.get('site'); if(q.get('u')) $('a-user').value=q.get('u').slice(0,40); if(q.get('blitz')==='1'&&$('a-blitz')) $('a-blitz').checked=true
+  if(q.get('focus')==='user'){ if($('a-site').value==='pgn'){ $('a-site').value='lichess'; srcUI() }
+    setTimeout(()=>{ const u=$('a-user'); if(u&&!u.closest('[hidden]')){ u.focus(); if(u.scrollIntoView) u.scrollIntoView({block:'center'}) } },60) } }
 async function readFiles(list){
   const fs=[...list].filter(f=>f&&f.name); if(!fs.length) return;
   if($('a-site').value!=='pgn'){ $('a-site').value='pgn'; srcUI() }

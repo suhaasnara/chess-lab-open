@@ -168,7 +168,7 @@ function draw(fresh){
   if(!rows.length) el.innerHTML='<p class="empty">'+((TacticsTab.lib||[]).length?'Nothing to play here today.':'Loading the puzzles…')+'</p>';
   const nd=(Store.get('adrills')||[]).length;
   /* no games yet: the way to get drills, as a button in their place (26 Nov 2026, roadmap #291) */
-  $('td-note').innerHTML=nd?'':'Drills from your own games appear here: type your Lichess or Chess.com username in Analyze my games and save the drills it finds. <span class="btns" style="margin-top:8px;display:flex"><a class="btn sm" href="#analyze" id="td-analyze">Analyze my games</a></span>';
+  $('td-note').innerHTML=nd?'':'Drills from your own games appear here: type your Lichess or Chess.com username in Analyze my games and save the drills it finds. <span class="btns" style="margin-top:8px;display:flex"><a class="btn sm" href="#analyze?focus=user" id="td-analyze">Analyze my games</a></span>';
   /* on opening Today, only a drill or puzzle goes on the board by itself: the opening trainer would start the 6 MB book
      download (and the endgame its data) while the puzzles are still loading on a slow phone; those come with their card or Next */
   if(fresh||(!hosted&&!sel)) play(rows.find(x=>!x.done)||rows[0]||null);
@@ -202,9 +202,26 @@ function isNew(){ let seen=false; try{ seen=localStorage.getItem('clo-welcome')=
 function welcome(show){
   const el=$('welcome'); if(!el) return;
   el.hidden=show===true?false:!isNew();
+  levelRow();
   const more=$('welcome-more'); if(more) more.open=show===true;   /* asked for ("How Think Ahead works"): the whole list; a first visit: three lines and two buttons */
   /* returning visitors get Chess Lab's board page (no big header on Today); the guide brings it back */
   document.body.classList.toggle('welcomed',el.hidden);
+}
+/* First visit: the level the puzzles start at (1 Dec 2026, roadmap #286; everyone started at 1500): New to chess 1200,
+   Club player 1500, Strong player 1800. It sets the starting puzzle rating (tac-rating, 0 rated puzzles), so Today's five
+   and Tactics' Near my rating follow it; once a puzzle is rated, the row is gone and the rating is the one earned. */
+function levelRow(){ const row=$('welcome-level'); if(!row) return; const rt=Store.get('tac-rating')||{r:1500,n:0};
+  row.hidden=!!rt.n; $('welcome-levelnote').hidden=!!rt.n;
+  for(const b of row.querySelectorAll('[data-level]')) b.setAttribute('aria-pressed',String(+b.dataset.level===rt.r));
+  $('welcome-levelnote').textContent=`Puzzles start near ${rt.r}. Your puzzle rating moves from there.` }
+function setLevel(r){
+  const rt=Store.get('tac-rating')||{r:1500,n:0}; if(rt.n) return levelRow();
+  Store.put('tac-rating',{r,n:0});
+  /* today's puzzles again, near the new level, unless one of them is already done */
+  const t=Store.get('today'), tp=Store.get('tactics-progress')||{};
+  if(t&&t.date===dayKey()&&!(t.puzzles||[]).some(id=>tp[id])){ t.puzzles=[]; Store.put('today',t) }
+  levelRow();
+  Promise.resolve(loadPuzzles()).then(()=>{ if(document.body.dataset.view==='today') render() });
 }
 function dismiss(){ try{ localStorage.setItem('clo-welcome','seen') }catch(e){} $('welcome').hidden=true; document.body.classList.add('welcomed') }
 function init(){
@@ -228,6 +245,7 @@ function init(){
   addEventListener('watch-change',refresh);
   TV.fitBoard('#td-wrap','#td-tools');
   welcome();
+  $('welcome-level').addEventListener('click',e=>{ const b=e.target.closest('[data-level]'); if(b) setLevel(+b.dataset.level) });
   $('welcome-x').addEventListener('click',dismiss); $('welcome-ok').addEventListener('click',dismiss);
   $('welcome-go').addEventListener('click',dismiss);
   /* Just try a puzzle: today's first puzzle on the board (the Tactics tab if the session has none yet) */
@@ -243,5 +261,5 @@ function init(){
     if((lib&&eg)||tries>100) clearInterval(wait) };
   const wait=setInterval(tick,100); addEventListener('tactics-lib',()=>setTimeout(tick,0));
 }
-window.TodayTab={init,render,plan,items,loadPuzzles,sliceServes,start,select,next:nextItem,isNew,get hosted(){return hosted},get sel(){return sel}};
+window.TodayTab={init,render,plan,items,loadPuzzles,sliceServes,setLevel,start,select,next:nextItem,isNew,get hosted(){return hosted},get sel(){return sel}};
 })();
