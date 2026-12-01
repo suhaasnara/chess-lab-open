@@ -4,7 +4,7 @@ so progress keyed by puzzle id is untouched). Reads the Lichess puzzle database 
   python3 tools/tag_openings.py lichess_db_puzzle.csv.zst site/data/tactics.json
 Writes "op": the first OpeningTags entry (the family, e.g. Sicilian_Defense) on each puzzle that has one, and prints
 the coverage (how many puzzles have a family, and the biggest families)."""
-import csv, io, json, sys
+import csv, io, json, os, sys
 from collections import Counter
 
 def main(src, path):
@@ -21,6 +21,8 @@ def main(src, path):
         p.pop('op', None)
         if p['id'] in fam: p['op'] = fam[p['id']]
     json.dump(lib, open(path, 'w'), separators=(',', ':'))
+    import build_tactics_today   # Today's slice of the set carries the same fields (roadmap #400)
+    build_tactics_today.main(path, os.path.join(os.path.dirname(path), 'tactics-today.json'))
     c = Counter(fam.values())
     print(f'{len(fam)} of {len(lib)} puzzles have an opening family ({100*len(fam)//max(1,len(lib))}%), {len(c)} families')
     for k, n in c.most_common(40): print(f'  {n:5d}  {k}')

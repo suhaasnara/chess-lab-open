@@ -42,7 +42,8 @@ function onShow(v){
   if(v==='game') GameView.show();   /* #game?id=&ply=: a game you analyzed, at a move (js/gameview.js) */
   if(v==='openings') OpeningsTab.openDefault();   /* as in Chess Lab: the page opens on an opening (your last one, else the top of your list) */
   if(v==='progress'){ ProgressTab.render(); CalcTab.ensure().then(()=>{ if(document.body.dataset.view==='progress') ProgressTab.render() }) }
-  if(v==='today'||v==='tactics') TacticsTab.ensure();   /* the puzzle library: only on the pages that use it */
+  if(v==='tactics') TacticsTab.ensure();   /* the puzzle library: only on the pages that use it */
+  if(v==='today') TodayTab.loadPuzzles();   /* Today: a small slice of it when that will do (roadmap #400) */
   if(v==='today') TodayTab.render();
   if(v==='drills') DrillsTab.refresh();
   if(v==='watch') WatchTab.render();

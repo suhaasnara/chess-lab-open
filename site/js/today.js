@@ -34,6 +34,17 @@ function pickOpening(){
   const presets=ops.filter(o=>!o.rep&&!o.player);
   return presets[(new Date().getDate())%presets.length].id;
 }
+/* Today's puzzles come from a small slice of the set (roadmap #400, 1 Dec 2026: the whole set was 720 KB of a first
+   visit's 1.4 MB) while the slice can make the day's plan: every miss due again is in it, so is every puzzle already in
+   today's plan, and it has 5 untried puzzles within 150 of your rating. Otherwise the whole set, as before. */
+function sliceServes(sl){
+  const ids=new Set(sl.map(z=>z.id)), p=Store.get('tactics-progress')||{}, d0=dayStart();
+  for(const id in p){ const e=p[id]; if(e&&!e.ok&&(e.t||0)<d0&&!ids.has(id)) return false }
+  const t=Store.get('today'); if(t&&t.date===dayKey()&&(t.puzzles||[]).some(id=>!ids.has(id))) return false;
+  const r=(Store.get('tac-rating')||{r:1500}).r;
+  return sl.filter(z=>!p[z.id]&&Math.abs((z.rating||1500)-r)<=150).length>=5;
+}
+function loadPuzzles(){ return TacticsTab.ensureToday(sliceServes) }
 function plan(){
   let t=Store.get('today');
   /* remake the plan on a new day, when the puzzle library arrives late, or when drills get saved after an empty-drill plan */
@@ -53,7 +64,7 @@ function items(){
   for(const id of t.drills){ const d=D.find(x=>x.id===id); if(d) out.push({kind:'drill',id,obj:d,done:!!(dp[id]&&dp[id].t>=s),
     title:'Drill: vs '+d.opp,meta:`${d.date} · you played ${d.played}`}) }
   for(const id of t.puzzles){ const z=L.find(x=>x.id===id); if(z) out.push({kind:'puzzle',id,obj:z,done:!!(tp[id]&&tp[id].t>=s),
-    title:'Puzzle '+(Puzzles.num(L,z.id)||z.id),meta:(z.rating||'')+(Puzzles.show()?' · '+themeName(z.motif):'')}) }
+    title:'Puzzle '+(z.n||Puzzles.num(L,z.id)||z.id),meta:(z.rating||'')+(Puzzles.show()?' · '+themeName(z.motif):'')}) }
   const eg=t.endgame&&EndgamesTab.byId(t.endgame), ep=Store.get('endgame-progress')||{};
   if(eg) out.push({kind:'endgame',id:eg.id,obj:eg,done:!!(ep[eg.id]&&ep[eg.id].t>=s),
     title:'Endgame: '+eg.title,meta:(eg.goal==='win'?'win it':'hold the draw')+' against perfect defence'});
@@ -232,5 +243,5 @@ function init(){
     if((lib&&eg)||tries>100) clearInterval(wait) };
   const wait=setInterval(tick,100); addEventListener('tactics-lib',()=>setTimeout(tick,0));
 }
-window.TodayTab={init,render,plan,items,start,select,next:nextItem,isNew,get hosted(){return hosted},get sel(){return sel}};
+window.TodayTab={init,render,plan,items,loadPuzzles,sliceServes,start,select,next:nextItem,isNew,get hosted(){return hosted},get sel(){return sel}};
 })();

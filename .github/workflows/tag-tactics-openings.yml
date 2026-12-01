@@ -33,6 +33,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "tactics-op/${{ github.run_id }}"
-          git add site/data/tactics.json coverage.txt
+          git add site/data/tactics.json site/data/tactics-today.json coverage.txt
           git commit -m "Tactics: opening families from the Lichess puzzle database (for review)"
           git push origin "tactics-op/${{ github.run_id }}"

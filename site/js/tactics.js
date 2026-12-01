@@ -5,7 +5,7 @@
    times, 1500 to 1596); a later try still updates its Solved / Missed record. */
 'use strict';
 (function(){
-let LIB=null, LOADFAIL=false, board=null, endbar=null, H=null;   /* H: Today, when it hosts this panel */
+let LIB=null, SLICE=false, LOADFAIL=false, board=null, endbar=null, H=null;   /* H: Today, when it hosts this panel */
 const S={cur:null,g:null,step:0,solved:false,failedFirst:false,usedHint:false,hintStage:0,sol:null,view:0,motifs:[],ops:[],lo:null,hi:null,status:'Unsolved',band:null};
 const BANDS=[['All','Any rating'],['1200','1200–1499'],['1500','1500–1799'],['1800','1800–2099'],['2100','2100–2399'],['2400','2400+']];
 const STATUSES=['All','Unsolved','Missed','Solved'];
@@ -36,7 +36,7 @@ function renderHeader(){
 
 /* Weakest themes (13 Nov 2026, shared Puzzles.weak): the three themes where your first try fails most often; a tap shows only
    that theme (again to clear). From the stored results only. */
-function weakRow(){ const p=prog(), items=[]; for(const z of LIB){ const r=p[z.id]; if(r&&z.motif) items.push({motif:z.motif,ok:!!r.ok}) }
+function weakRow(){ if(SLICE) return ''; const p=prog(), items=[]; for(const z of LIB){ const r=p[z.id]; if(r&&z.motif) items.push({motif:z.motif,ok:!!r.ok}) }
   return Puzzles.weakRow(Puzzles.weak(items),S.motifs.length===1?S.motifs[0]:null,themeName) }
 document.addEventListener('click',e=>{ const b=e.target.closest('#t-rate [data-wk]'); if(!b) return; const m=b.dataset.wk;
   S.motifs=S.motifs.length===1&&S.motifs[0]===m?[]:[m]; if(CTL) CTL.motifs.set(S.motifs); renderHeader(); renderL() });
@@ -92,7 +92,7 @@ function renderL(){
   const el=$('t-list'), p=prog(), list=daily(filtered());
   $('t-listlabel').textContent=`${list.length.toLocaleString()} puzzle${list.length===1?'':'s'}${list.length>200?' · showing the first 200':''}`;
   el.innerHTML=list.slice(0,200).map(z=>{ const st=p[z.id];
-    return TV.row({badge:z.rating||'—',title:esc(Puzzles.title(z.id,themeName(z.motif),doneNow(z),Puzzles.num(LIB,z.id))),meta:z.op?esc(opName(z.op)):'Lichess',
+    return TV.row({badge:z.rating||'—',title:esc(Puzzles.title(z.id,themeName(z.motif),doneNow(z),numOf(z))),meta:z.op?esc(opName(z.op)):'Lichess',
       right:TV.dots([[st?(st.ok?'good':'bad'):'','Puzzle']]),current:!!(S.cur&&S.cur.id===z.id),data:{id:z.id}}) }).join('');
   el.classList.toggle('isempty',!list.length);
   if(!list.length) el.innerHTML=LOADFAIL?'<p class="empty">The puzzle library could not load. Check the connection and open the tab again.</p>':'<p class="empty">No puzzles match these filters. Try Any rating or Any status.</p>';
@@ -102,12 +102,14 @@ function renderL(){
    answer shown (the second Hint), or if it was done before this try. A wrong first try no longer gives it away
    (26 Nov 2026, roadmap #287: it showed the theme in the title and the chip after the first miss). Other puzzles: once tried. */
 const doneNow=z=>S.cur&&z.id===S.cur.id?!!(S.solved||S.hintStage>=2||S.seen):!!prog()[z.id];
+/* "Puzzle n": its place in the whole set (a puzzle from Today's slice carries it as n) */
+const numOf=z=>z.n||Puzzles.num(LIB,z.id);
 /* the facts card */
 function facts(){ const z=S.cur; if(!z) return;
   const done=doneNow(z);
   const rt=rating(), toMove=S.g&&S.g.turn()==='w'?'White':'Black';
   $('t-head').innerHTML=TV.head({kicker:'Lichess puzzle'+(z.op?' · '+esc(opName(z.op)):''),right:rt.n?String(rt.r):'',
-    title:esc(Puzzles.title(z.id,themeName(z.motif),done,Puzzles.num(LIB,z.id))),
+    title:esc(Puzzles.title(z.id,themeName(z.motif),done,numOf(z))),
     chips:[z.rating?`<span class="mono">${z.rating}</span>`:'',toMove+' to move',
       `<span id="t-facts">Themes: ${esc(Puzzles.theme((z.themes||[]).filter(t=>!['middlegame','endgame','opening','advantage','crushing','mate','short','long','veryLong','oneMove'].includes(t)).map(themeName).join(', ')||themeName(z.motif),done))}</span>`,
       z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">Original game</a>`:'']});
@@ -234,16 +236,30 @@ function next(){
 }
 function status(tone,head,rest){ const el=$('t-status-box'); el.className='status'+(tone?' '+tone:''); el.innerHTML=`<strong>${esc(head)}</strong>${esc(rest||'')}` }
 
-let libP=null;
+let libP=null, sliceP=null;
+/* the whole set (2.9 MB, 720 KB gzipped): the Tactics tab, and Today when its slice won't do */
 function ensure(){
-  return libP||(libP=fetch(Site.url('tactics')).then(r=>r.json()).then(j=>{ LIB=j; dispatchEvent(new Event('tactics-lib')); renderHeader(); renderFilters(); renderL(); if(!S.cur) first() })
-    .catch(()=>{ LIB=[]; LOADFAIL=true; $('t-list').innerHTML='<p class="empty">The puzzle library could not load. Check the connection and open the tab again.</p>' }));
+  return libP||(libP=fetch(Site.url('tactics')).then(r=>r.json()).then(j=>{ LIB=j; SLICE=false;
+      if(S.cur) S.cur=LIB.find(z=>z.id===S.cur.id)||S.cur;   /* the same puzzle from the slice: the whole set's copy, so Next finds its place */
+      dispatchEvent(new Event('tactics-lib')); renderHeader(); renderFilters(); renderL(); if(!S.cur) first() })
+    .catch(()=>{ LIB=LIB||[]; SLICE=false; LOADFAIL=true; $('t-list').innerHTML='<p class="empty">The puzzle library could not load. Check the connection and open the tab again.</p>' }));
+}
+/* Today (roadmap #400, 1 Dec 2026): Today's slice (data/tactics-today.json, 512 puzzles across the ratings, 37 KB
+   gzipped; tools/build_tactics_today.py) when serves(slice) says it can make the day's plan, else the whole set. Same
+   puzzles, same ids, so progress is the same either way. Once the whole set is asked for, that is what everyone gets. */
+function ensureToday(serves){
+  if(libP) return libP;
+  if(sliceP) return sliceP.then(()=>SLICE&&!libP&&!serves(LIB)?ensure():undefined);   /* a new day on a page left open */
+  return sliceP=fetch(Site.url('tacticsToday')).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json() })
+    .then(j=>{ if(libP||!Array.isArray(j)||!serves(j)) return ensure();
+      LIB=j; SLICE=true; dispatchEvent(new Event('tactics-lib')); renderHeader() })
+    .catch(()=>ensure());
 }
 function init(){
   board=makeBoard($('t-board'),{onMove:userMove,expect:()=>S.cur&&!S.solved&&!S.sol?expected():null});
   endbar=endBanner($('t-board'),()=>next(),'Next puzzle');
   board.set(new Chess(),{locked:true});
-  /* the puzzle library (2.9 MB) loads when a page needs it (Today, Tactics: ensure()), not on every visit (14 Nov 2026) */
+  /* the puzzle library (2.9 MB) loads when a page needs it (Tactics: ensure(); Today: its slice, ensureToday()), not on every visit (14 Nov 2026) */
   $('t-list').addEventListener('click',e=>{ const b=e.target.closest('.drill'); if(!b||!LIB) return; const z=LIB.find(x=>x.id===b.dataset.id); if(z){ load(z); if(innerWidth<860) $('t-board').scrollIntoView({behavior:'smooth',block:'start'}) } });
   TV.fitBoard('#t-wrap','#t-tools');
   $('t-next').addEventListener('click',next);
@@ -256,5 +272,5 @@ function init(){
     ArrowLeft:['Back through the solution',()=>stepSol(-1)],ArrowRight:['Forward through the solution',()=>stepSol(1)],f:['Flip the board',()=>board.flip()]});
   addEventListener('hashchange',()=>{ if(location.hash==='#tactics'&&LIB) renderHeader() });   /* the rating and Weak row after an import on Progress */
 }
-window.TacticsTab={init,ensure,get state(){return S},saveResult,load,next,userMove,hint,solution,stepSol,filtered,missedDue:()=>missedDue(true),host:h=>{ H=h||null },flip:()=>board.flip(),get lib(){return LIB}};
+window.TacticsTab={init,ensure,ensureToday,get slice(){return SLICE},get state(){return S},saveResult,load,next,userMove,hint,solution,stepSol,filtered,missedDue:()=>missedDue(true),host:h=>{ H=h||null },flip:()=>board.flip(),get lib(){return LIB}};
 })();

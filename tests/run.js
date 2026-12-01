@@ -96,8 +96,10 @@ section('t5: tactics — solve, miss, rating');
 {
   const {w}=await makePage();
   await sleep(200); /* library fetch */
+  assert(w.TacticsTab.slice&&w.TacticsTab.lib.length<1000,'Today, on a first visit, loads only its slice ('+(w.TacticsTab.lib||[]).length+' puzzles; roadmap #400)');
+  await w.TacticsTab.ensure();
   const lib=w.TacticsTab.lib;
-  assert(Array.isArray(lib)&&lib.length>1000,'the CC0 library loads ('+(lib&&lib.length)+' puzzles)');
+  assert(Array.isArray(lib)&&lib.length>1000&&!w.TacticsTab.slice,'the CC0 library loads ('+(lib&&lib.length)+' puzzles)');
   assert(!lib.some(p=>String(p.id).startsWith('my-')),'no private puzzles in the library');
   assert(!lib.some(p=>p.open||p.set),'no personal opening/set tags in the library');
   const z=lib.find(p=>p.moves.length>=2);
@@ -2585,6 +2587,7 @@ await require('./launchwants')(H);   /* the 27 Nov 2026 launch wants (roadmap #2
 await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes back the next day (roadmap #402) */
 await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
 await require('./accuracy')(H);   /* shared/accuracy.js: Lichess's accuracy, against tests/fixtures/accuracy.json */
+await require('./todayslice')(H);   /* Today's puzzles from a small slice of the set (roadmap #400) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);
