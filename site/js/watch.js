@@ -60,8 +60,7 @@ function render(){
   else if(F.q||VIEW==='added') html=L.map(row).join('');
   else if(VIEW==='recent') html=L.slice().sort((x,y)=>((rec(y.id).u||0)-(rec(x.id).u||0))||(x.n-y.n)).map(row).join('');
   else html=renderSeries(L);
-  { const have=new Set(A.map(v=>v.id)), left=STARTERS.map((v,i)=>[v,i]).filter(([v])=>!have.has(v.id));
-    if(left.length) html+=`<div class="card wstarters"><span class="label">Starter videos</span><p class="note">To try the library: add any of these. They open on YouTube at your place, like everything here.</p>${left.map(([v,i])=>`<div class="gamerow"><span>${esc(v.title)} <span class="note">· ${esc(v.channel)}</span></span><button type="button" class="btn sm" data-starter="${i}">Add</button></div>`).join('')}</div>` }
+  html+=starterCard(A);
   list.innerHTML=html||'<div class="empty">Nothing matches these filters.</div>';
   if(EXP){ const d=list.querySelector(`.warow[data-id="${String(EXP).replace(/["\\]/g,'\\$&')}"] .wadetail`); if(d) fillDetail(d,EXP) }
 }
@@ -113,14 +112,70 @@ function fillDetail(el,id){
       <div class="btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="meta-save">Save details</button><button type="button" class="btn sm" data-act="remove">Remove this video</button></div></details>`;
 }
 function setMeta(id,patch){ const d=data(); const i=d.list.findIndex(x=>x.id===id); if(i<0) return; d.list[i]=Object.assign({},d.list[i],patch); save(d) }
-/* Starter videos (Session C): real links, checked by hand; deep links as always, no embeds. One click adds one. */
+/* Starter videos: real links, each checked against YouTube's oEmbed (id, title, channel) on 1 Dec 2026; deep links as
+   always, no embeds. Grouped by series in the starter card, each group with "Add all"; one click adds one. Never guess an
+   id: tests/watchstarters.js checks the shape, and a new one needs the same oEmbed check by hand. */
 const STARTERS=[
-  {id:'rgLTiUZAWQY',t:1200,title:'Scandinavian Defense Dissected | GM Naroditsky’s DYI Speedrun (the Najdorf game from 20:00)',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'Sicilian Najdorf'},
+  {id:'rgLTiUZAWQY',t:1200,title:'Fishing Pole Trap Exposed | Alapin, Scandi and Najdorf | GM Naroditsky’s DYI Speedrun (the Najdorf game from 20:00)',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'Sicilian Najdorf'},
+  {id:'R2skmBe07aQ',title:'Beginner To Master | Chess Speedrun | 1100',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Improvement'},
+  {id:'0npOMfkAlVU',title:'Beginner To Master | Chess Speedrun | Najdorf Sicilian',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'Sicilian Najdorf'},
+  {id:'OE2pJpVVzYw',title:'Beginner To Master | Chess Speedrun | Scotch Game',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'Scotch Game'},
+  {id:'1671V8LrEwk',title:'The Italian Game | The Sensei Speedrun',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'Italian Game'},
+  {id:'Qkv7D-BGAt4',title:'French Defence | The Sensei Speedrun',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings',opening:'French Defence'},
+  {id:'0WPNVHZmYE8',title:'Master Class | A New Start | Chess Speedrun',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Improvement'},
+  {id:'BGTBTghFQDI',title:'Master Class | Principles of a Gambit | Chess Speedrun',channel:'Daniel Naroditsky',series:'Speedruns',kind:'lecture',topic:'Openings'},
+  {id:'mhUoe2JBxco',title:'Principles of Chess Endgames | King Activity',channel:'Daniel Naroditsky',series:'Principles of Chess Endgames',kind:'lecture',topic:'Endgames'},
+  {id:'QUqq7wSLE78',title:'Introduction to Pawn Endgames | Principles of Chess Endgames',channel:'Daniel Naroditsky',series:'Principles of Chess Endgames',kind:'lecture',topic:'Endgames'},
+  {id:'W0Lw4ox_n_M',title:'Understanding Passed Pawns | Principles of Chess Endgames',channel:'Daniel Naroditsky',series:'Principles of Chess Endgames',kind:'lecture',topic:'Endgames'},
+  {id:'mEZHigJCtls',title:'Knight Vs Bishop Endgame | Principles of Chess Endgames',channel:'Daniel Naroditsky',series:'Principles of Chess Endgames',kind:'lecture',topic:'Endgames'},
   {id:'AFntasewn9Q',title:'Mickey Adams Game Review with GM Johan Hellsten | USCS',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Game review'},
-  {id:'-OeADHFL-nY',title:'GM Sam Shankland: High-Level Defense II | US Chess School 5.7.2021',channel:'ChessDojo',series:'U.S. Chess School',kind:'lecture',topic:'Defence'}];
+  {id:'7DAZtxWm5c0',title:'GM Sam Shankland: High Level Defense',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Defence'},
+  {id:'-OeADHFL-nY',title:'GM Sam Shankland: High-Level Defense II | US Chess School 5.7.2021',channel:'ChessDojo',series:'U.S. Chess School',kind:'lecture',topic:'Defence'},
+  {id:'wjtXpgrwY4E',title:'Preventing Your Opponent’s Ideas - GM Irina Krush',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Strategy'},
+  {id:'6jvUxfIvN-g',title:'Capablanca’s Rule - GM Jesse Kraai',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Strategy'},
+  {id:'B4aCcQC_I_Y',title:'GM Eugene Perelshteyn: Isolated Queen Pawns',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Strategy'},
+  {id:'7l08CdSjv2Y',title:'Exchange Caro Kann Structures With GM Eugene Perelshteyn',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Openings',opening:'Caro-Kann'},
+  {id:'ygYsANAeQ1c',title:'GM Johan Hellsten: Passed Pawns',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Endgames'},
+  {id:'CSYrICcA0pQ',title:'Fortresses with GM Johan Hellsten',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Endgames'},
+  {id:'VfIM0sn396k',title:'Endgame Patterns With GM Romain Édouard',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Endgames'},
+  {id:'VT6sa45aVmc',title:'GM Peter Svidler on Time Trouble, Improvement, & Practical Playing Advice U.S. Chess School Q&A',channel:'U.S. Chess School',series:'U.S. Chess School',kind:'lecture',topic:'Improvement'},
+  {id:'Hq5pAUuj438',title:'How Amateurs See Chess Positions vs. Masters',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Improvement'},
+  {id:'30xr_itc-_Y',title:'How To Evaluate Like A Grandmaster',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Strategy'},
+  {id:'bSpssu1Ro98',title:'A Better Way to Calculate Than Checks, Captures, Threats',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Calculation'},
+  {id:'t55Z5Pyp1hQ',title:'The Fundamental Differences Between 1.e4 and 1.d4',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Openings'},
+  {id:'bOHg6Q3ilmc',title:'Opening Theoretician David Vigorito on How to Study Openings',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Openings'},
+  {id:'IzpsOV_FCJI',title:'The History of the King’s Indian Defense in 12 minutes',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Openings'},
+  {id:'yPce6A9qy5c',title:'The “Dullest” Opening in Chess? Why Steinitz Was Wrong About the French Defense',channel:'Chessable',series:'Chessable',kind:'lecture',topic:'Openings',opening:'French Defence'},
+  {id:'180GmYPpJ80',title:'Aman Hambleton takes on Endgame Challenge',channel:'Chessable',series:'Chessable',kind:'fun',topic:'Endgames'},
+  {id:'vhGKGTbcQeI',title:'The Importance of Time In The Opening - Chess Lessons',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Openings'},
+  {id:'QoGRljI6ImI',title:'What To Do In Chess: A Basic Guide to Strategy',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Strategy'},
+  {id:'gz6RwS-HVgA',title:'Calculation Training: Finding Candidate Moves | feat. AlexandraChess',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Calculation'},
+  {id:'S_W6Hn0XNd8',title:'Fundamental Rook Endgames: Philidor Position | feat. AlexandraChess',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Endgames'},
+  {id:'aAErQlR0yRg',title:'Fundamental Rook Endgames: Lucena Position | feat. AlexandraChess',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Endgames'},
+  {id:'xwdige8YcOc',title:'The Queenside Majority | Endgame Sensei - Ep. 1',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Endgames'},
+  {id:'a7E07RvITgc',title:'The Bishop Pair | Endgame Sensei - Ep. 3',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Endgames'},
+  {id:'6pmXIyYAaw4',title:'The Most Famous Chess Game Ever: Morphy’s Opera Game',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Classics'},
+  {id:'5YpDPBQzlpE',title:'The Immortal Game! Anderssen-Kieseritzky | Dojo 2.0',channel:'ChessDojo',series:'ChessDojo',kind:'lecture',topic:'Classics'}];
+/* the starter card: one folded group per series (in STARTERS' order) with what is left of it; groups you open stay open */
+const STOPEN={};
+function starterCard(A){
+  const have=new Set(A.map(v=>v.id)), groups=new Map();
+  STARTERS.forEach((v,i)=>{ if(have.has(v.id)) return; if(!groups.has(v.series)) groups.set(v.series,[]); groups.get(v.series).push([v,i]) });
+  if(!groups.size) return '';
+  const open='card' in STOPEN?STOPEN.card:!A.length;
+  return `<details class="card wstarters" data-st="card"${open?' open':''}><summary><span class="label">Starter videos</span><span class="note">${[...groups.values()].reduce((n,g)=>n+g.length,0)} to pick from</span></summary>
+    <p class="note">Lectures and speedruns from strong teachers, in ${groups.size} groups. Add one, or a whole group: they open on YouTube at your place, like everything here.</p>
+    ${[...groups.entries()].map(([name,vs])=>{ const chans=[...new Set(vs.map(([v])=>v.channel))].join(', ');
+      return `<details class="wstgroup" data-st="${esc(name)}"${STOPEN[name]?' open':''}><summary><span class="wsthead"><span class="wstname">${esc(name)}</span><span class="note">${vs.length} video${vs.length>1?'s':''} · ${esc(chans)}</span></span><button type="button" class="btn sm" data-starter-all="${esc(name)}">Add all ${vs.length}</button></summary>
+        <div class="wstbody">${vs.map(([v,i])=>`<div class="wstrow"><span>${esc(v.title)} <span class="note">· ${esc(v.topic)}${v.kind==='fun'?' · Fun':''}</span></span><button type="button" class="btn sm" data-starter="${i}" aria-label="Add ${esc(v.title)}">Add</button></div>`).join('')}</div></details>` }).join('')}</details>`;
+}
+function starterItem(v){ return {id:v.id,title:v.title,channel:v.channel,series:v.series,kind:v.kind,topic:v.topic,opening:v.opening||'',sec:0,added:Date.now()} }
 function addStarter(i){ const v=STARTERS[i], d=data(); if(!v||d.list.some(x=>x.id===v.id)) return false;
-  d.list.push({id:v.id,title:v.title,channel:v.channel,series:v.series,kind:v.kind,topic:v.topic,opening:v.opening||'',sec:0,added:Date.now()});
-  if(v.t) d.v[v.id]={t:v.t,u:Date.now()}; save(d); render(); return true }
+  d.list.push(starterItem(v)); if(v.t) d.v[v.id]={t:v.t,u:Date.now()}; save(d); return true }
+/* every starter left in one series, in one save */
+function addSeries(name){ const d=data(), have=new Set(d.list.map(x=>x.id)); let n=0;
+  STARTERS.forEach(v=>{ if(v.series!==name||have.has(v.id)) return; d.list.push(starterItem(v)); if(v.t) d.v[v.id]={t:v.t,u:Date.now()}; n++ });
+  if(n) save(d); return n }
 function add(){
   const err=$('wa-aerr'); err.textContent='';
   const L=parseLink($('wa-aurl').value), title=$('wa-atitle').value.trim();
@@ -174,7 +229,8 @@ function init(){
   Keys.on('watch',{'/':['Search videos',()=>{ const i=$('wa-search'); i.focus(); i.select() }]});
   const sec=$('watch'); if(!sec) return;
   sec.addEventListener('click',e=>{
-    { const st=e.target.closest('[data-starter]'); if(st){ addStarter(+st.dataset.starter); return } }
+    { const sa=e.target.closest('[data-starter-all]'); if(sa){ e.preventDefault(); addSeries(sa.dataset.starterAll); return }
+      const st=e.target.closest('[data-starter]'); if(st){ addStarter(+st.dataset.starter); return } }
     const cont=e.target.closest('.waser summary a.wacont'); if(cont){ e.preventDefault(); try{ window.open(cont.href,'_blank','noopener') }catch(_){} return }
     const chip=e.target.closest('.chip'); if(chip){ if(chip.dataset.view){ VIEW=chip.dataset.view; try{ localStorage.setItem('clo-watch-view',VIEW) }catch(_){} } else F[chip.dataset.k]=chip.dataset.v; render(); return }
     if(e.target.id==='wa-asave'){ add(); return } if(e.target.id==='wa-aget'){ getTitle(); return }
@@ -193,7 +249,7 @@ function init(){
     else if(act==='remove'){ if(!confirm('Remove this video, with its notes and bookmarks?')) return; const d=data(); d.list=d.list.filter(x=>x.id!==id); delete d.v[id]; EXP=null; save(d) }
   });
   sec.addEventListener('change',e=>{ if(e.target.id==='wa-topic'){ F.topic=e.target.value; render() } });
-  sec.addEventListener('toggle',e=>{ const d=e.target; if(d.classList&&d.classList.contains('waser')){ OPEN[d.dataset.g]=d.open?1:0; try{ localStorage.setItem('clo-watch-open',JSON.stringify(OPEN)) }catch(_){} } },true);
+  sec.addEventListener('toggle',e=>{ const d=e.target; if(d.dataset&&d.dataset.st){ STOPEN[d.dataset.st]=d.open; return } if(d.classList&&d.classList.contains('waser')){ OPEN[d.dataset.g]=d.open?1:0; try{ localStorage.setItem('clo-watch-open',JSON.stringify(OPEN)) }catch(_){} } },true);
   /* one timer for Search and one per video's notes (27 Nov 2026, roadmap #281: they shared one, so typing in Search
      within half a second dropped the notes you had just typed) */
   let timer=null; const noteT={};
@@ -209,5 +265,5 @@ function init(){
   $('wa-aurl').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); if($('wa-atitle').value.trim()) add(); else $('wa-atitle').focus() } });
   render();
 }
-window.WatchTab={init,STARTERS,addStarter,render,add,parseLink,parseTime,fmt,url,today,plan,get all(){return all()},rec,put};
+window.WatchTab={init,STARTERS,addStarter,addSeries,render,add,parseLink,parseTime,fmt,url,today,plan,get all(){return all()},rec,put};
 })();

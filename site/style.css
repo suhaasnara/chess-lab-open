@@ -409,6 +409,16 @@ section.nodata .grid>.panel{display:none}
 .wabm{margin:4px 0 6px;padding-left:18px}.watags summary{cursor:pointer}
 /* 19 Nov 2026, phones: the buttons go under the title (beside it, three buttons crushed a long title into a word a line) */
 @media (max-width:560px){.warow{grid-template-columns:minmax(0,1fr)}.wabtns{order:0}.wadetail{order:1}}
+/* Starter videos (1 Dec 2026): ~40, so one folded group per series with "Add all"; on phones the Add button sits beside a wrapping title */
+.wstarters>summary,.wstgroup>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;list-style:none}
+.wstarters>summary::-webkit-details-marker,.wstgroup>summary::-webkit-details-marker{display:none}
+.wstarters>summary::before,.wstgroup>summary::before{content:'▸';color:var(--muted)}.wstarters[open]>summary::before,.wstgroup[open]>summary::before{content:'▾'}
+.wstarters>summary .label{margin:0}.wstgroup{border-top:1px solid var(--line);padding:8px 0}.wstgroup:last-child{padding-bottom:0}
+.wstgroup>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px}
+.wsthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;min-width:0}
+.wstname{font-family:var(--serif);font-size:1.02rem;color:var(--head)}
+.wstbody{display:flex;flex-direction:column;margin-top:6px}
+.wstrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px 7px 18px;border-top:1px solid var(--line);font-size:.9rem;overflow-wrap:anywhere}
 a.drill{text-decoration:none}
 /* board display settings */
 body.no-coords .coord{display:none}body.no-last .sq.last{background:none}body.no-dests .sq.tgt::after{display:none}body.no-dests .sq.tgt:hover{background:none}

@@ -1404,12 +1404,12 @@ section('t47: Watch — starter videos (real, checked links), added with one cli
 {
   const {w}=await makePage(); const W=w.WatchTab, $=id=>w.document.getElementById(id);
   w.location.hash='#watch'; await sleep(100); W.render();
-  assert(W.STARTERS.length===3&&W.STARTERS.every(v=>/^[\w-]{11}$/.test(v.id)),'three starters with real YouTube ids');
-  assert($('watch').querySelectorAll('[data-starter]').length===3,'offered on an empty library');
+  assert(W.STARTERS.length>=20&&W.STARTERS.every(v=>/^[\w-]{11}$/.test(v.id)),W.STARTERS.length+' starters with YouTube ids (tests/watchstarters.js checks them in full)');
+  assert($('watch').querySelectorAll('[data-starter]').length===W.STARTERS.length&&$('watch').querySelector('.wstarters').open,'all offered on an empty library, the card open');
   $('watch').querySelector('[data-starter="0"]').click(); await sleep(20);
   assert(W.all.length===1&&W.all[0].id==='rgLTiUZAWQY','one click adds it');
   assert(/[?&]t=1200/.test(W.url(W.all[0])),'it opens at the Najdorf game (20:00)');
-  assert($('watch').querySelectorAll('[data-starter]').length===2,'and leaves the other two on offer');
+  assert($('watch').querySelectorAll('[data-starter]').length===W.STARTERS.length-1,'and leaves the others on offer');
 }
 
 section('t48: prefilled links — #analyze?site=&u= and #players?site=&u= fill the form, nothing runs by itself');
@@ -2573,6 +2573,7 @@ await require('./native')(H);   /* the iPhone and Apple Watch app layer (shared/
 await require('./about')(H);
 await require('./feedback')(H);   /* the 18 Nov 2026 phone feedback */   /* About, privacy and licences (#about) */
 await require('./watchsets')(H);
+await require('./watchstarters')(H);
 await require('./critical')(H);   /* Guess the move: critical moments (data/gtm/critical.json) */
 await require('./tries')(H);   /* Guess the move: tries before the move is shown */
 await require('./drillresults')(H);   /* Drills: one result per attempt, the first thing you do decides it */
