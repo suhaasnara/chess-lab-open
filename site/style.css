@@ -255,6 +255,7 @@ footer .inner{padding-block:18px;font-size:.85rem;color:var(--muted)}
 .watoday .label{margin:0}.watoday a{text-decoration:none;color:var(--head)}.watoday a:hover{text-decoration:underline}
 .watoday .wthead{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 .watoday .walink{margin-left:auto;white-space:nowrap}
+.tdgames .tdgames-p{margin:2px 0 10px;color:var(--ink);line-height:1.45}.tdgames .btn,.tdgames .btn:hover{text-decoration:none}   /* Today: Analyze my games first, until you have drills (1 Dec 2026) */
 .watoday .wtrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line)}
 .watoday .wtrow:first-of-type{border-top:0}
 .watoday .wtlab{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);flex:0 0 100%;display:flex;align-items:center;gap:6px}.watoday .wtrow>.note{flex:0 0 100%}
@@ -686,7 +687,7 @@ html.on-ipad #h-watch{display:none}   /* Help's Apple Watch answer: the watch pa
 .coord{font-size:clamp(10px,calc(8px + 4 * ((100vw - 300px) / 900)),12px)}
 /* Reviews due (26 Nov 2026, roadmap #275): a small count on a tab, "3 due" in Extra */
 .duebadge{display:inline-block;min-width:1.5em;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--navy);color:var(--on-navy);font-size:.7rem;font-weight:700;line-height:1.5;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}
-.xmenu a > b > .duebadge{font-size:.68rem}
+.xmenu a > b > .duebadge{font-size:.68rem;color:var(--on-navy)}   /* not .xmenu a span's muted grey */
 /* Today, Navy & Maple modernised (27 Nov 2026, his Lovable mock-up): one large "Today's session" heading with "n of m
    done" and a thin progress bar under it (was a navy bar); done is a filled teal ✓, not done a dashed empty circle, on
    the cards and in Up next (the ✓ is also in the text or the title, so it never rests on colour alone). */

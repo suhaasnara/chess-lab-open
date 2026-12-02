@@ -113,7 +113,8 @@ nav.tabs a.settab svg{flex:none;width:22px;height:22px}
 .xmenu a[aria-current="page"] b{color:var(--blue)}
 .xmenu .xset{display:none}
 .xmenu{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-/* grouped Extra menu (13 Nov 2026): groups under small headings, two columns */
+/* grouped Extra menu (13 Nov 2026): groups under small headings, two columns. On phones the descriptions (a > span) are
+   hidden; a "2 due" badge inside the label (a > b > .duebadge) stays (1 Dec 2026: "a 2 by Extra but nothing inside") */
 .xmenu.grouped{width:min(640px,calc(100vw - 32px));column-count:2;column-gap:6px;padding:8px}
 @media (min-width:860px){.xmenu.grouped{column-count:auto;display:grid;grid-template-columns:repeat(var(--xg,2),minmax(0,1fr));gap:0 6px;width:min(calc(var(--xg,2) * 262px + 16px),calc(100vw - 32px));align-items:start}}
 .xmenu.grouped .xgrp{break-inside:avoid;padding:2px 0 6px}
@@ -122,7 +123,7 @@ nav.tabs a.settab svg{flex:none;width:22px;height:22px}
 .xmenu.grouped .xset{column-span:all;grid-column:1/-1}
 .xmenu.grouped .xph{grid-column:1/-1}
 @media (max-width:480px){nav.tabs .inner > a.ph-x{display:none}.xmenu a.ph-x{display:flex}nav.tabs .xtab.cur-ph{color:var(--head);border-bottom-color:var(--primary,var(--blue));font-weight:600}nav.tabs a.settab{display:none}.xmenu .xset{display:flex;border-top:1px solid var(--line);margin-top:4px;padding-top:11px}
-  .xmenu.grouped{padding:6px}.xmenu.grouped a span{display:none}.xmenu.grouped a{padding:9px 10px;min-height:40px;justify-content:center}.xmenu.grouped .xgh{padding:6px 10px 2px}
+  .xmenu.grouped{padding:6px}.xmenu.grouped a > span{display:none}.xmenu.grouped a{padding:9px 10px;min-height:40px;justify-content:center}.xmenu.grouped .xgh{padding:6px 10px 2px}
   .xmenu.grouped .xph{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;border-bottom:1px solid var(--line);padding:0 0 4px;margin-bottom:2px}
   nav.tabs a,nav.tabs .xtab{padding:12px 4px;font-size:.84rem}nav.tabs .tabgap{display:none}nav.tabs .inner{gap:0;padding-left:12px;padding-right:12px;justify-content:space-between}}   /* 14 Nov: 12 + the tab's own 4 = the page's 16 px margin, so the first tab's word starts on the same edge as the board and the cards (it sat 4 px left of them) */
 /* 15 Nov 2026: the tabs spread evenly across a phone's width, the first word on the page's left edge and Extra's caret on
