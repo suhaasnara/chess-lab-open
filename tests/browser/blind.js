@@ -84,14 +84,14 @@ const WATCH=()=>{ const W=window.Worker; window.__workers=0; window.Worker=funct
   for(const [w,h] of [[375,667],[320,568]]){ await pg.setViewportSize({width:w,height:h}); await sleep(200);
     /* 17 Nov 2026: the actions live once, in the button row (the bottom bar on phones); the strip under the board has the message only */
     const m=await pg.evaluate(()=>{ const $=id=>document.getElementById(id), bs=[...document.querySelectorAll('#o-tools .btn')].filter(b=>b.offsetParent&&b.getBoundingClientRect().width>0);
-      const want=['o-endredo','o-endretry','o-newline'].map($), W=document.documentElement.clientWidth, sb=$('o-endbar');
+      const want=['o-endredo','o-endretry','o-newline'].map($), W=document.documentElement.clientWidth;
       return {want:want.every(b=>bs.includes(b)),rows:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top+b.getBoundingClientRect().height/2))).size,
         small:bs.filter(b=>b.getBoundingClientRect().height<43.5).map(b=>b.id),inside:bs.every(b=>b.getBoundingClientRect().left>=-0.5&&b.getBoundingClientRect().right<=W+0.5),
-        strip:!!sb.offsetParent&&/miss/.test(sb.textContent)&&!sb.querySelector('button'),dims:bs.map(b=>(b.textContent.trim()||b.id)+':'+Math.round(b.getBoundingClientRect().width)).join(' '),side:document.documentElement.scrollWidth>innerWidth+1} });
-    ok(m.want&&m.rows===1&&!m.small.length&&m.inside&&m.strip&&!m.side,`iPhone SE ${w} px: Redo, Retry the miss and Next line on one line in the bottom bar, the strip under the board with the message only (${JSON.stringify(m)})`) }
+        strip:!$('o-endbar')&&/miss/.test($('o-status').textContent),dims:bs.map(b=>(b.textContent.trim()||b.id)+':'+Math.round(b.getBoundingClientRect().width)).join(' '),side:document.documentElement.scrollWidth>innerWidth+1} });
+    ok(m.want&&m.rows===1&&!m.small.length&&m.inside&&m.strip&&!m.side,`iPhone SE ${w} px: Redo, Retry the miss and Next line on one line in the bottom bar, no strip (the card under the board says the result once) (${JSON.stringify(m)})`) }
   await pg.screenshot({path:path.join(OUT,'openings-endbar-retry-se.png')});
   await pg.setViewportSize({width:1280,height:860}); await sleep(200);
-  ok(await pg.evaluate(()=>!!document.getElementById('o-endretry').offsetParent&&!document.querySelector('#o-status [data-retry], #o-status [data-redo]')&&!document.getElementById('o-endbar').offsetParent),'laptop: Retry the miss in the row under the board, not on the end card; no strip (the end card says it)');
+  ok(await pg.evaluate(()=>!!document.getElementById('o-endretry').offsetParent&&!document.querySelector('#o-status [data-retry], #o-status [data-redo]')&&!document.getElementById('o-endbar')),'laptop: Retry the miss in the row under the board, not on the end card; no strip (the end card says it)');
   await pg.setViewportSize({width:375,height:667}); await sleep(150);
   await pg.click('#o-endretry'); ok(await until(pg,()=>{ const S=OpeningsTab.state; return S.phase==='await'&&S.log.length===2 },5000),'tapping it retries from the miss');
   ok(!errors.length,'no page or console errors'+(errors.length?': '+errors.slice(0,3).join(' | '):''));

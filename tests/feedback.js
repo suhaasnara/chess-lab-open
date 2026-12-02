@@ -32,8 +32,7 @@ module.exports=async H=>{
   { const css=read('shared/trainview.css');
     assert(/body:has\(\.bbar-host:not\(\[hidden\]\)\)\{padding-bottom:calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)!important\}/.test(css)&&!/\n\s*\.bbar-host\{padding-bottom/.test(css),
       'the room for the bar is at the end of the page (body), not inside the page, so the footer after it is clear');
-    const op=read('js/openings.js'), line=op.split('\n').find(l=>l.includes("$('o-endtext').textContent="))||'';
-    assert(line&&!/\$\{msg\}/.test(line)&&!/All right/.test(line),'Openings: the strip under the board no longer repeats the card ("Line ended here … All right")');
+    assert(!read('index.html').includes('id="o-endbar"')&&!read('js/openings.js').includes("$('o-endtext')"),'Openings: no strip under the board to repeat the card (18 Nov 2026: it repeated "Line ended here"; 1 Dec 2026: gone)');
     const {w}=await makePage(); const d=w.document;
     assert(d.getElementById('g-show').textContent.trim()==='Read the game','Guess the move: the button is "Read the game"');
     assert(!/'#g-show'/.test(read('js/router.js').split('\n').find(l=>l.includes("TV.bar('#g-tools'"))||''),'… and it is in the bottom bar itself, not under ⋯');
