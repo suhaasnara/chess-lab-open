@@ -215,7 +215,7 @@ function newLine(review){
   const redo=S.redoNext||null; S.redoNext=null; S.redo=redo; if(redo) review=null;
   S.review=review&&review.key?review:null;
   S.lineId++;
-  $('o-endbar').hidden=true; $('o-boardbox').classList.remove('end-good','end-warn');
+  $('o-boardbox').classList.remove('end-good','end-warn');
   S.g=new Chess(startFen()); S.phase='await'; S.busy=false; S.outBook=0; S.log=[]; S.userMoves=0; S.misses=[]; S.scored=[]; S.hintStage=0; S.repDone=new Set(); S.fens=[S.g.fen()]; S.endMsg=''; S.browse=null; S.oppPicks=[]; S.tb=null; S.finalEv=null; S.orientSet=false;
   S.startRating=stats(SID()).rating;
   if(!S.op.rep) SharedEngine.start();   /* presets, custom positions, Anything as White/Black: off-book moves are checked by Stockfish (a repertoire answers from your file) */
@@ -538,10 +538,9 @@ function endLine(msg){
   /* 17 Nov 2026: each action has one home, the button row under the board (Next line, and Redo / Retry the miss, which join
      it when a line ends; tools() shows them). The end card and the strip under the board carry only the message. */
   const box=$('o-boardbox'); box.classList.remove('end-good','end-warn'); box.classList.add(S.misses.length?'end-warn':'end-good');
-  /* 18 Nov 2026: the strip carries only the outcome and the rating change; the card under the board says the rest (it
-     used to repeat the card's "Line ended here" word for word) */
-  $('o-endtext').textContent=(S.misses.length?`${S.misses.length} miss${S.misses.length>1?'es':''}`:'✓')+(training()?'':` ${S.misses.length?'· ':''}${delta>=0?'+':''}${delta}`);
-  $('o-endbar').hidden=false;
+  /* 1 Dec 2026 (TestFlight notes, round 1): no strip under the board here. It said "✓ +24" right above the card that says
+     "Line complete. · +24 rating", the same news twice; the board's outline in the result's colour marks the end, the card
+     says it once. (Tactics and the others keep theirs: there the strip has the rating and the card only "Solved!".) */
   $('o-endretry').querySelector('.lbl').textContent=new Set(S.misses.map(x=>x.at)).size>1?'Retry from 1st miss':'Retry the miss';
   draw(); renderSide(); renderBook(); renderEval();
   finalEval(SID(),S.lineId);   /* the eval goes with the side you played (it went to the base side) */

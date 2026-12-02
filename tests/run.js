@@ -506,12 +506,11 @@ section('t17: past the end of the book, Stockfish plays on; the end of a line sh
   assert(seen.some(x=>/Out of book: Stockfish plays on/.test(x)),'past the book (and the named lines) Stockfish takes over, and says so');
   assert(S.scored.length>=6&&S.scored.slice(-3).every(x=>x.s===1),'moves as good as Stockfish\u2019s count as right past the book (scores '+S.scored.map(x=>x.s).join(',')+')');
   assert(S.phase==='done'&&/Line complete/.test(S.endMsg),'the line runs to its full length (medium = 8 of your moves): '+S.log.length+' plies');
-  const bar=w.document.getElementById('o-endbar');
-  assert(!bar.hidden&&/^(✓|\d+ miss)/.test(bar.textContent.trim())&&!/Line complete/.test(bar.textContent)&&w.document.getElementById('o-boardbox').className.includes('end-'),'the strip under the board shows the line is over: the outcome and the rating only (18 Nov 2026)');
-  assert(/Line complete/.test(w.document.getElementById('o-status').textContent),'… and the card under it says the rest');
+  assert(!w.document.getElementById('o-endbar')&&w.document.getElementById('o-boardbox').className.includes('end-'),'no strip under the board in Openings (1 Dec 2026: it repeated the card\u2019s result and rating); the board\u2019s outline marks the end');
+  { const t=w.document.getElementById('o-status').textContent; assert(/Line complete/.test(t)&&(t.match(/[+−-]\d+ rating/g)||[]).length<=1,'… the card says it, the rating change once'); }
   assert(!w.document.getElementById('o-endnext')&&!w.document.querySelector('#o-status .endnext'),'Next line is only in the button row (17 Nov 2026: no copy on the strip or the end card)');
   w.document.getElementById('o-newline').click(); await sleep(50);
-  assert(bar.hidden,'Next line hides the strip');
+  assert(!w.document.getElementById('o-boardbox').className.includes('end-'),'Next line clears the outline');
   w.Settings.set('olen','long');
 }
 
@@ -1999,14 +1998,14 @@ section('t62: Retry the miss in the bar on the board (phones), only after a line
       const u=FILE[ply]; await O.userMove(u.slice(0,2),u.slice(2,4)) }
     for(let t=0;t<80&&S.phase!=='done';t++) await sleep(25) }
   O.newLine(); await play(-1);
-  assert(S.phase==='done'&&!$('o-endbar').hidden&&!$('o-endredo').hidden&&$('o-endretry').hidden&&$('o-hint').hidden,'a line without a miss: Redo joins the row (Hint, End line, Take back step aside), no Retry');
+  assert(S.phase==='done'&&!$('o-endredo').hidden&&$('o-endretry').hidden&&$('o-hint').hidden,'a line without a miss: Redo joins the row (Hint, End line, Take back step aside), no Retry');
   O.newLine(); await sleep(20);
   assert($('o-endretry').hidden&&$('o-endredo').hidden&&!$('o-hint').hidden,'hidden again once a new line starts');
   await play(2);
   assert(S.phase==='done'&&!$('o-endretry').hidden&&$('o-tools').contains($('o-endretry')),'a line with a miss: Retry the miss in the button row, beside Next line and Redo');
   assert([...w.document.querySelectorAll('#openings button')].filter(b=>/Retry (the|from)/.test(b.textContent)).length===1,'one Retry button on the page');
   $('o-endretry').click(); for(let t=0;t<60&&!(myTurn()&&S.log.length===2);t++) await sleep(25);
-  assert(S.log.length===2&&myTurn()&&$('o-endbar').hidden,'the button retries from the miss, as Y does');
+  assert(S.log.length===2&&myTurn()&&!$('o-boardbox').className.includes('end-'),'the button retries from the miss, as Y does');
 }
 
 section('t60: Blind tactics — the stored set replays, filters, first-try scoring, Peek, Give up, keys, no engine, Progress');

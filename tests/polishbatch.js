@@ -102,7 +102,7 @@ module.exports=async H=>{
     w.Store.put('tactics-progress',{x:{ok:true,t:Date.now()}}); w.ProgressTab.render();
     assert(d.querySelectorAll('#p-stats .pearn').length===5,'… and a tile with something in it drops its tip');
     w.location.hash='#today'; await sleep(150);
-    assert(d.querySelector('#td-note a#td-analyze[href="#analyze?focus=user"].btn'),'Today with no games: an Analyze my games button where the drills go');
+    assert(d.querySelector('#td-cards > #td-games:first-child a#td-analyze[href="#analyze?focus=user"].btn.primary'),'Today with no games: Analyze my games is the first card (1 Dec 2026: the note under the list was missed)');
   }
 
   section('t102: Analyze my games says plainly when it is offline, rate-limited or gets no answer, and Stop ends a fetch (roadmap #276)');
@@ -196,5 +196,17 @@ module.exports=async H=>{
     await w.GtmTab.addGames();
     const own=w.Store.get('gtm-own')||[];
     assert(own.length===100&&/Added the first 100 games: one paste adds up to 100/.test(d.getElementById('g-adderr').textContent),'one paste adds at most 100 games, and says so ('+own.length+')');
+  }
+
+  section('t-notes1: TestFlight notes, round 1 (1 Dec 2026): Extra\'s due badge on phones, Analyze my games in a group, Redo\'s icon');
+  {
+    const {w}=await makePage(); const d=w.document, css=require('fs').readFileSync(require('path').join(__dirname,'..','site','shared','shared.css'),'utf8');
+    assert(/\.xmenu\.grouped a > span\{display:none\}/.test(css)&&!/\.xmenu\.grouped a span\{display:none\}/.test(css),'phones hide the menu\u2019s descriptions only (a > span), not the "2 due" badge inside a label');
+    const grp=[...d.querySelectorAll('#x-menu .xgrp')].find(g=>g.getAttribute('aria-label')==='Games');
+    const ids=grp?[...grp.querySelectorAll('a[data-view]')].map(a=>a.dataset.view):[];
+    assert(ids.join()==='analyze,blundercheck,players','the Games group: Analyze my games first (on phones), then Blunder check and Players ('+ids+')');
+    assert(!d.querySelector('#x-menu .xph a'),'no item sits alone above the groups');
+    assert(d.querySelectorAll('#x-menu .xgrp:not(.xph):not(.xphg)').length===4,'still four columns on a laptop');
+    const r=d.getElementById('o-endredo'); assert(r&&r.querySelector('svg.bico')&&r.querySelector('.lbl'),'Redo line has the circular-arrow icon beside its word');
   }
 };

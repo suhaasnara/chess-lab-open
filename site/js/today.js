@@ -161,14 +161,13 @@ function draw(fresh){
   const here=list.filter(x=>INPLACE[x.kind]), rows=here.filter(x=>ROWS[x.kind]);
   $('td-head').innerHTML=TV.session('Today’s session',done,list.length,n?n+'-day streak':'')+
     (list.length&&done>=list.length?'<div class="empty" style="margin-bottom:10px">Session complete. Come back tomorrow, or keep going in <a href="#drills">Drills</a> and <a href="#tactics">Tactics</a>.</div>':'');
-  $('td-cards').innerHTML=cards(list);
+  /* no games yet: Analyze my games as the first card (1 Dec 2026, TestFlight notes: the note under the list was easy to miss) */
+  const nd=(Store.get('adrills')||[]).length;
+  $('td-cards').innerHTML=(nd?'':'<div class="card watoday tdgames" id="td-games"><div class="wthead"><span class="label">Your games</span></div><p class="tdgames-p">Type your Lichess or Chess.com username: you get a report card, and drills from your own mistakes that join this session.</p><span class="btns"><a class="btn sm primary" href="#analyze?focus=user" id="td-analyze">Analyze my games</a></span></div>')+cards(list);
   el.innerHTML=rows.map(it=>{ const b=badge(it); return TV.row({badge:b.b,badgeTitle:b.t,title:esc(it.title)+(it.done?' <span class="tag conv">Done</span>':''),meta:`<span class="src">${KIND[it.kind]}</span> · ${esc(it.meta)}`,
     right:TV.dots([[it.done?'good':'',it.done?'Done today':'Not done yet']]),cls:it.done?'done':'',data:{k:keyOf(it)}}) }).join('');
   el.classList.toggle('isempty',!rows.length);
   if(!rows.length) el.innerHTML='<p class="empty">'+((TacticsTab.lib||[]).length?'Nothing to play here today.':'Loading the puzzles…')+'</p>';
-  const nd=(Store.get('adrills')||[]).length;
-  /* no games yet: the way to get drills, as a button in their place (26 Nov 2026, roadmap #291) */
-  $('td-note').innerHTML=nd?'':'Drills from your own games appear here: type your Lichess or Chess.com username in Analyze my games and save the drills it finds. <span class="btns" style="margin-top:8px;display:flex"><a class="btn sm" href="#analyze?focus=user" id="td-analyze">Analyze my games</a></span>';
   /* on opening Today, only a drill or puzzle goes on the board by itself: the opening trainer would start the 6 MB book
      download (and the endgame its data) while the puzzles are still loading on a slow phone; those come with their card or Next */
   if(fresh||(!hosted&&!sel)) play(rows.find(x=>!x.done)||rows[0]||null);

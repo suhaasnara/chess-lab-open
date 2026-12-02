@@ -37,12 +37,14 @@ window.Nav=(function(){
     const item=([v,l,d],cls)=>`<a href="#${v}" data-view="${v}" role="menuitem"${cls?` class="${cls}"`:''}><b>${esc(l)}</b>${d?`<span>${esc(d)}</span>`:''}</a>`;
     /* 15 Nov 2026: a main tab that moves into Extra on phones may name a group (4th entry) and the group it follows (5th):
        ['watch','Watch','Your video library','Videos','Puzzles'] puts it under its own "Videos" heading after Puzzles,
-       instead of on a lone row above the groups. A group made only of such tabs shows on phones only. */
+       instead of on a lone row above the groups. A group made only of such tabs shows on phones only. One that names a group
+       the Extra items have joins it, at its top. */
     const phAll=(cfg.main||[]).filter(x=>x[2]), phTop=phAll.filter(x=>!x[3]), phGrp=phAll.filter(x=>x[3]);
     const phItems=phTop.map(x=>item(x,'ph-x')).join(''), ex=cfg.extra||[], grouped=ex.some(x=>x[3]);
     let body, nGroups=0;
     if(grouped){ const order=[], by={}, phOnly=new Set(); for(const x of ex){ const g=x[3]||'More'; if(!by[g]){ by[g]=[]; order.push(g) } by[g].push(x) }
-      for(const x of phGrp){ const g=x[3]; if(!by[g]){ by[g]=[]; phOnly.add(g); const at=order.indexOf(x[4]); order.splice(at<0?order.length:at+1,0,g) } by[g].push(Object.assign(x.slice(),{ph:1})) }
+      /* 1 Dec 2026: a phone tab that joins a group the Extra items already have goes first in it (it is a main tab) */
+      const ins={}; for(const x of phGrp){ const g=x[3]; if(!by[g]){ by[g]=[]; phOnly.add(g); const at=order.indexOf(x[4]); order.splice(at<0?order.length:at+1,0,g) } by[g].splice(ins[g]=(ins[g]||0),0,Object.assign(x.slice(),{ph:1})); ins[g]++ }
       nGroups=order.filter(g=>!phOnly.has(g)).length;
       body=(phItems?`<div class="xgrp xph">${phItems}</div>`:'')+order.map(g=>`<div class="xgrp${phOnly.has(g)?' xphg':''}" role="group" aria-label="${esc(g)}"><div class="xgh" aria-hidden="true">${esc(g)}</div>${by[g].map(x=>item(x,x.ph?'ph-x':'')).join('')}</div>`).join('') }
     else body=phAll.map(x=>item(x,'ph-x')).join('')+ex.map(x=>item(x)).join('');
