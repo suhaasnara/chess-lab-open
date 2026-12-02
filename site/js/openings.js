@@ -540,7 +540,7 @@ function endLine(msg){
   const box=$('o-boardbox'); box.classList.remove('end-good','end-warn'); box.classList.add(S.misses.length?'end-warn':'end-good');
   /* 1 Dec 2026 (TestFlight notes, round 1): no strip under the board here. It said "✓ +24" right above the card that says
      "Line complete. · +24 rating", the same news twice; the board's outline in the result's colour marks the end, the card
-     says it once. (Other pages keep their strip: their status card isn't directly under the board on phones.) */
+     says it once. (Tactics and the others keep theirs: there the strip has the rating and the card only "Solved!".) */
   $('o-endretry').querySelector('.lbl').textContent=new Set(S.misses.map(x=>x.at)).size>1?'Retry from 1st miss':'Retry the miss';
   draw(); renderSide(); renderBook(); renderEval();
   finalEval(SID(),S.lineId);   /* the eval goes with the side you played (it went to the base side) */

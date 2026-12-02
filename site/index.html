@@ -145,7 +145,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <div class="evalrow" id="o-evalwrap"><div class="evalbar" id="o-evalbar" hidden><i style="width:50%"></i></div><span class="note mono" id="o-evaltxt"></span></div>
       <div class="boardtools" id="o-tools">
         <button class="btn sm primary" id="o-newline">Next line <kbd>N</kbd></button>
-        <button class="btn sm" id="o-endredo" type="button" data-redo="" title="Play this line again: the opponent repeats his replies while you repeat your moves. Use ← or the move list to redo from a later move." hidden><span class="lbl">Redo line</span> <kbd>D</kbd></button>
+        <button class="btn sm" id="o-endredo" type="button" data-redo="" title="Play this line again: the opponent repeats his replies while you repeat your moves. Use ← or the move list to redo from a later move." hidden><svg class="bico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.35-5.65L4 8.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 3.8v4.9h4.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Redo line</span> <kbd>D</kbd></button>
         <button class="btn sm" id="o-endretry" type="button" title="Play the line again from the position of your first miss (Y). Nothing is rated again." hidden><span class="lbl">Retry the miss</span> <kbd>Y</kbd></button>
         <button class="btn sm" id="o-hint">Hint <kbd>H</kbd></button>
         <button class="btn sm" id="o-endhere" title="End the line where you are (E). In Rated, only the moves you played are scored." disabled>End line <kbd>E</kbd></button>

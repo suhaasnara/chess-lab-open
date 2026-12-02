@@ -197,4 +197,16 @@ module.exports=async H=>{
     const own=w.Store.get('gtm-own')||[];
     assert(own.length===100&&/Added the first 100 games: one paste adds up to 100/.test(d.getElementById('g-adderr').textContent),'one paste adds at most 100 games, and says so ('+own.length+')');
   }
+
+  section('t-notes1: TestFlight notes, round 1 (1 Dec 2026): Extra\'s due badge on phones, Analyze my games in a group, Redo\'s icon');
+  {
+    const {w}=await makePage(); const d=w.document, css=require('fs').readFileSync(require('path').join(__dirname,'..','site','shared','shared.css'),'utf8');
+    assert(/\.xmenu\.grouped a > span\{display:none\}/.test(css)&&!/\.xmenu\.grouped a span\{display:none\}/.test(css),'phones hide the menu\u2019s descriptions only (a > span), not the "2 due" badge inside a label');
+    const grp=[...d.querySelectorAll('#x-menu .xgrp')].find(g=>g.getAttribute('aria-label')==='Games');
+    const ids=grp?[...grp.querySelectorAll('a[data-view]')].map(a=>a.dataset.view):[];
+    assert(ids.join()==='analyze,blundercheck,players','the Games group: Analyze my games first (on phones), then Blunder check and Players ('+ids+')');
+    assert(!d.querySelector('#x-menu .xph a'),'no item sits alone above the groups');
+    assert(d.querySelectorAll('#x-menu .xgrp:not(.xph):not(.xphg)').length===4,'still four columns on a laptop');
+    const r=d.getElementById('o-endredo'); assert(r&&r.querySelector('svg.bico')&&r.querySelector('.lbl'),'Redo line has the circular-arrow icon beside its word');
+  }
 };

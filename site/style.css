@@ -125,6 +125,7 @@ body[data-board="grey"] .board{background:repeating-conic-gradient(#9a9a9a 0 25%
 .boardtools{gap:8px;align-items:stretch}
 .boardtools>.btn,.boardtools>.navgrp,.boardtools>.gnav{flex:1 1 auto}
 .boardtools>.btn{text-align:center;white-space:nowrap}
+.btn .bico{display:inline-block;flex:none;vertical-align:-3px;margin-right:6px}   /* an icon before a button's word: Redo line's ↺ (1 Dec 2026, the usual redo arrow) */
 .boardtools>.btn.icon,.boardtools>.btn.navbtn{flex:0 0 auto;min-width:40px}
 .boardtools>.navgrp,.boardtools>.gnav{display:flex;gap:8px;margin-left:0}.boardtools>:is(.navgrp,.gnav)>.btn{flex:1 1 auto;justify-content:center}
 .boardtools>.evalchip,.boardtools>.note{flex:0 0 auto}
