@@ -60,8 +60,9 @@ window.PgnFile=(()=>{
   function aliases(P,me){
     const mine=new Set((Array.isArray(me)?me:[me]).map(nameKey).filter(Boolean)); if(!mine.size) return [];
     const toks=[...mine].map(k=>k.split(' ')).filter(t=>t.length>=2);
-    const against=new Set(), seen=new Map();
+    const against=new Set(), seen=new Map(), opp=new Map();
     for(const g of P.games){ const w=nameKey(g.h.White), b=nameKey(g.h.Black);
+      if(w&&b){ (opp.get(w)||opp.set(w,new Set()).get(w)).add(b); (opp.get(b)||opp.set(b,new Set()).get(b)).add(w) }
       if(mine.has(w)&&b) against.add(b); if(mine.has(b)&&w) against.add(w);
       for(const v of [g.h.White,g.h.Black]){ const k=nameKey(v); if(!k||k==='?'||mine.has(k)) continue; const e=seen.get(k)||{name:norm(v),games:0}; e.games++; seen.set(k,e) } }
     const pre=(a,b)=>a.length>=3&&b.startsWith(a);
@@ -81,8 +82,14 @@ window.PgnFile=(()=>{
           else if(x.length>=5&&(x.includes(l)&&(x.startsWith(f.slice(0,3))||x.startsWith(f[0])))) why='a username made of your name';
           else if(pre(x,f)) why='a short form of your first name, alone' }
         if(strong) break }
-      if(why) out.push({name:e.name,games:e.games,why,strong}) }
-    return out.sort((a,b)=>(b.strong-a.strong)||(b.games-a.games));
+      if(why) out.push({name:e.name,games:e.games,why,strong,k}) }
+    out.sort((a,b)=>(b.strong-a.strong)||(b.games-a.games));
+    /* two of them who played each other can't both be you (3 Dec 2026, deep review: both were ticked, and that game had
+       no 'you'): the likelier one keeps its place, the other is marked clash and isn't ticked for you */
+    const kept=[];
+    for(const a of out){ const o=opp.get(a.k)||new Set(), c=kept.find(x=>o.has(x.k));
+      if(c){ a.clash=c.name; a.why+=`; it played ${c.name} here, so it isn’t ticked` } else kept.push(a) }
+    return out.map(({k,...a})=>a);
   }
   /* Games to look at again (13 Nov 2026), from the games of yours toGames returned:
      colour: you are Black in the tags, but White's first three moves are the ones you play in most of your White games

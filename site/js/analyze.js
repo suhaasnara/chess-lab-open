@@ -329,7 +329,7 @@ function renderFiles(){
      one and it stays unticked (pgn-not-me) */
   const notMe=new Set(Store.get('pgn-not-me')||[]), AL=new Map();
   for(const a of PgnFile.aliases({games:M.games},[...ticked])){ const n=shown(a.name)||a.name, k=PgnFile.nameKey(n);
-    AL.set(n,a); if(!notMe.has(k)) ticked.add(n) }
+    AL.set(n,a); if(!notMe.has(k)&&!a.clash) ticked.add(n) }
   $('a-pgnwho').hidden=!FILES.length;
   const main=names.filter(([n,c],i)=>!AL.has(n)&&(i<2||c>=2||ticked.has(n))).slice(0,12), rest=names.filter(x=>!AL.has(x[0])&&!main.includes(x)).slice(0,40);
   const chip=([n,c])=>`<label class="chip achk"><input type="checkbox" value="${esc(n)}"${ticked.has(n)?' checked':''}> ${esc(n)} <span class="note">${c}</span></label>`;

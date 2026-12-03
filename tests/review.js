@@ -276,4 +276,17 @@ module.exports=async H=>{
     ans=[true,true]; feed({_app:'chess-lab-open',_v:1,'tactics-progress':{z:{ok:false,t:2}}}); await sleep(40);
     assert(w2.Store.get('tactics-progress').z,'OK on both imports the file');
   }
+  section('t169: "Also you?": two of your names who played each other are not both ticked');
+  {
+    const {w}=await makePage(); await sleep(100); const F=w.PgnFile;
+    const G=(a,b)=>`[White "${a}"]\n[Black "${b}"]\n[Result "1-0"]\n\n1. d4 d5 2. Bf4 Nf6 1-0\n\n`;
+    const t=G('Jane Q. Doe','A')+G('Jane Q. Doe','E')+G('Jane Q. Doe','F')+G('Jane Q. Doe','H')+G('Jane Doe','B')+G('Jane Doe','C')+G('J. Doe','D')+G('Jane Doe','J. Doe');
+    const A=F.aliases(F.parse(t),['Jane Q. Doe']), by=n=>A.find(a=>a.name===n);
+    assert(by('Jane Doe')&&!by('Jane Doe').clash&&by('J. Doe')&&by('J. Doe').clash==='Jane Doe','the one with more games keeps its place; the other is marked ('+JSON.stringify(A)+')');
+    assert(/played Jane Doe here/.test(by('J. Doe').why)&&!('k' in by('J. Doe')),'… and says why');
+    w.Store.del('pgn-not-me'); w.Store.del('pgn-me');
+    w.AnalyzeTab.setFile(t,'jane.pgn'); await sleep(50);
+    const al=[...w.document.querySelectorAll('#a-pgnnames input[data-alias]')], v=n=>al.find(i=>i.value===n);
+    assert(v('Jane Doe')&&v('Jane Doe').checked&&v('J. Doe')&&!v('J. Doe').checked,'on the page only Jane Doe is ticked for you');
+  }
 };
