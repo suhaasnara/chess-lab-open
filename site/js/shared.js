@@ -28,7 +28,15 @@ window.Settings=(()=>{
     dispatchEvent(new Event('settings-change')) };
   const boot=()=>{ const b=get('board'); if(b!=='maple') document.body.dataset.board=b; classes() };
   if(document.body) boot(); else document.addEventListener('DOMContentLoaded',boot);
-  return {DEF,get,set,all:()=>({...DEF,...cur})};
+  /* the settings you changed, for a backup, and a backup's written back (3 Dec 2026, deep review: Backup said it kept
+     your settings, but they live under clo-settings, outside the clo: keys it exported) */
+  const mine=()=>({...cur});
+  const load=o=>{ if(!o||typeof o!=='object'||Array.isArray(o)) return false; const keep=cur;
+    cur={...cur}; for(const k of Object.keys(o)) if(k in DEF) cur[k]=o[k];
+    try{ localStorage.setItem('clo-settings',JSON.stringify(cur)) }catch(e){ cur=keep; return false }
+    const b=document.body; if(b) b.dataset.board=get('board')==='maple'?'':get('board');
+    theme(); classes(); dispatchEvent(new Event('settings-change')); return true };
+  return {DEF,get,set,all:()=>({...DEF,...cur}),mine,load};
 })();
 
 /* ---------- Progress store (localStorage, with export/import) ---------- */
@@ -82,7 +90,7 @@ window.Store=(()=>{
   const clearCaches=()=>{ const n=freeCaches(); tell(); return n };
   const del=k=>{ try{ localStorage.removeItem(PRE+k) }catch(e){} };
   const keys=()=>{ const out=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith(PRE)) out.push(k.slice(PRE.length)) } }catch(e){} return out };
-  const exportAll=()=>{ const o={_app:'chess-lab-open',_v:1,_t:new Date().toISOString()}; for(const k of keys()) o[k]=get(k); return o };
+  const exportAll=()=>{ const o={_app:'chess-lab-open',_v:1,_t:new Date().toISOString()}; if(window.Settings&&Settings.mine) o._settings=Settings.mine(); for(const k of keys()) o[k]=get(k); return o };
   /* put that says whether it worked (false when this browser's storage is full) */
   const tryPut=(k,v)=>{ try{ localStorage.setItem(PRE+k,JSON.stringify(v)); tell(); return true }catch(e){ return false } };
   /* an export's keys written back: {n written, failed: keys that could not be (storage full)}; 26 Nov 2026, roadmap #268 */
@@ -101,6 +109,7 @@ window.Store=(()=>{
     for(const k of order){
       if(!shapeOk(k,o[k])){ skipped.push(k); continue }
       if(tryPut(k,o[k])||!CACHES.includes(k)&&freeCaches()&&tryPut(k,o[k])) n++; else failed.push(k) }
+    if(o._settings&&window.Settings&&Settings.load){ if(Settings.load(o._settings)) n++; else if(typeof o._settings==='object') failed.push('settings') }
     migrate(); return {n,failed,skipped} };   /* an old export can hold a pack's keys */
   const importAll=o=>restore(o).n;
   /* what an export holds, in a few words ("640 puzzles, 3 drills"), for the restore question */

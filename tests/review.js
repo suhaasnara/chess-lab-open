@@ -253,4 +253,27 @@ module.exports=async H=>{
     assert(O.stats(sid).n2===st2.n2,'… once: ending it in Training does not rate it again');
     w.Settings.set('omode','rated');
   }
+  section('t168: a backup keeps your settings, and the website asks that the copy saved before it imports');
+  {
+    const {w}=await makePage();
+    w.Settings.set('board','blue'); w.Settings.set('omode','training'); w.Store.put('tactics-progress',{a:{ok:true,t:1}});
+    const b=w.Store.exportAll();
+    assert(b._settings&&b._settings.board==='blue'&&b._settings.omode==='training','the backup holds the settings you changed');
+    const {w:w2}=await makePage(); w2.location.hash='#progress'; await sleep(60);
+    const r=w2.Store.restore(b);
+    assert(w2.Settings.get('board')==='blue'&&w2.Settings.get('omode')==='training'&&w2.document.body.dataset.board==='blue'&&r.n===Object.keys(b).filter(k=>k[0]!=='_').length+1,'restoring it brings them back, the board at once ('+r.n+')');
+    w2.Store.restore({_app:'chess-lab-open',_v:1,'tactics-progress':{}});
+    assert(w2.Settings.get('board')==='blue','an older backup without settings leaves them as they are');
+    w2.Store.restore({_app:'chess-lab-open',_v:1,_settings:{nosuch:1,board:'green'}});
+    assert(w2.Settings.get('board')==='green'&&w2.Settings.get('nosuch')===undefined,'only known settings are taken from a file');
+    const qs=[], dl=[]; let ans=[true,false]; w2.confirm=q=>{ qs.push(q); return ans.shift() };
+    w2.URL.createObjectURL=()=>'blob:x'; w2.URL.revokeObjectURL=()=>{}; w2.HTMLAnchorElement.prototype.click=function(){ dl.push(this.download) };
+    const f=w2.document.getElementById('p-file'), feed=x=>{ Object.defineProperty(f,'files',{configurable:true,value:[{text:async()=>JSON.stringify(x)}]}); f.dispatchEvent(new w2.Event('change')) };
+    const before=JSON.stringify(w2.Store.get('tactics-progress'));
+    feed({_app:'chess-lab-open',_v:1,'tactics-progress':{z:{ok:false,t:2}}}); await sleep(40);
+    assert(/anything the file doesn’t hold stays/.test(qs[0])&&!/replaces it\./.test(qs[0]),'the question says what an import does: it merges, kind by kind');
+    assert(dl.length===1&&/Check that it is in your downloads/.test(qs[1])&&JSON.stringify(w2.Store.get('tactics-progress'))===before&&/Nothing was imported/.test(w2.document.getElementById('p-note').textContent),'the copy is downloaded, and Cancel on "is it in your downloads?" imports nothing');
+    ans=[true,true]; feed({_app:'chess-lab-open',_v:1,'tactics-progress':{z:{ok:false,t:2}}}); await sleep(40);
+    assert(w2.Store.get('tactics-progress').z,'OK on both imports the file');
+  }
 };
