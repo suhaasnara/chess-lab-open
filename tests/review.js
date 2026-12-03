@@ -79,4 +79,19 @@ module.exports=async H=>{
     assert(!errs.length,'and no tab breaks ('+errs.join('; ')+')');
   }
 
+  section('t156: in the app, a watch result is not recorded while "Restore your progress?" is open');
+  {
+    const {fakeApp}=require('./native');
+    const backup=JSON.stringify({_app:'chess-lab-open',_v:1,_t:'2026-11-16T21:42:00.000Z','tactics-progress':{a:{ok:true,t:1}},'watch-applied':['r0']});
+    const pending=[{rid:'r1',type:'tactic',id:'zz1',ok:true,at:Date.now()}];
+    const log=[]; const {w}=await makePage({beforeLoad:fakeApp(log,{pending,files:{'Think Ahead backup.json':backup},localStorage:{'clo-app':JSON.stringify({welcomed:true,asked:true})}})});
+    w.Native.reloadPage=()=>{}; w.TacticsTab.ensure=async()=>{};
+    await sleep(200);
+    assert(w.document.getElementById('app-sheet'),'the restore question is open');
+    await w.Native.watchSync();
+    assert(!log.some(x=>x[1]==='ack')&&!(w.Store.get('tactics-progress')||{}).zz1,'the watch result is neither recorded nor acknowledged while it is open (the restore wrote over it, and the watch had dropped it)');
+    w.document.querySelector('#app-sheet button[data-a="restore"]').click(); await sleep(50);
+    await w.Native.watchSync(); await sleep(20);
+    assert((w.Store.get('tactics-progress')||{}).zz1&&w.Store.get('tactics-progress').a&&log.some(x=>x[1]==='ack'&&x[2].rids.includes('r1')),'after Restore it the result is recorded on top of the backup, then acknowledged');
+  }
 };
