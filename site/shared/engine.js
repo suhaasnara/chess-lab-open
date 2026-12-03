@@ -41,10 +41,14 @@ window.EngineKit=(()=>{
       nw.postMessage('uci');
     }
     function start(){ if(started) return; started=true; tryUrl(0) }
-    function revive(){ if(!failed&&started) return restart(true); try{ w&&w.terminate() }catch(e){} w=null; ok=false; listener=null; failed=false; restarts=0; why='';
+    /* The search on the worker now, so a restart ends it at once (its promise settles with what it had, and its
+       watchdog can never terminate the worker that replaces this one; deep review, 3 Dec 2026). */
+    let running=null;
+    function abort(){ const r=running; running=null; r&&r() }
+    function revive(){ if(!failed&&started) return restart(true); abort(); try{ w&&w.terminate() }catch(e){} w=null; ok=false; listener=null; failed=false; restarts=0; why='';
       ready=new Promise(r=>readyRes=r); started=true; emit(); tryUrl(0) }
     function restart(free){
-      try{ w&&w.terminate() }catch(e){} w=null; ok=false; listener=null; if(!free) restarts++;
+      abort(); try{ w&&w.terminate() }catch(e){} w=null; ok=false; listener=null; if(!free) restarts++;
       ready=new Promise(r=>readyRes=r);
       if(restarts>5){ failed=true; why='the engine stopped answering repeatedly'; readyRes(); emit(); return }
       tryUrl(Math.max(0,okIdx));
@@ -53,10 +57,15 @@ window.EngineKit=(()=>{
       start();
       const job=()=>ready.then(()=>new Promise(res=>{
         if(!w||failed){res(null);return}
-        const lines={}; let done=false; const t0=Date.now();
-        const finish=r=>{ if(done) return; done=true; clearTimeout(t); clearTimeout(kill); listener=null; res(r) };
-        const t=setTimeout(()=>w&&w.postMessage('stop'),limitMs);
-        const kill=setTimeout(()=>{ const got=Object.keys(lines).sort((a,b)=>a-b).map(k=>lines[k]); finish(got.length?got:null); restart(slept(t0)) },limitMs+2500);
+        const lines={}; let done=false, cut=false; const t0=Date.now();
+        /* a search the time limit (or a restart) cut short is marked .partial, so the cache below never keeps it as
+           the answer at this depth (deep review, 3 Dec 2026: a 9 s stop on a slow phone stayed for the session) */
+        const got=()=>{ const r=Object.keys(lines).sort((a,b)=>a-b).map(k=>lines[k]); if(cut&&r.length) Object.defineProperty(r,'partial',{value:true}); return r };
+        const finish=r=>{ if(done) return; done=true; clearTimeout(t); clearTimeout(kill); if(running===stop) running=null; listener=null; res(r) };
+        const stop=()=>{ cut=true; const r=got(); finish(r.length?r:null) };
+        running=stop;
+        const t=setTimeout(()=>{ cut=true; w&&w.postMessage('stop') },limitMs);
+        const kill=setTimeout(()=>{ if(done) return; stop(); restart(slept(t0)) },limitMs+2500);
         listener=l=>{
           if(l.startsWith('info')&&l.includes(' pv ')&&l.includes(' score ')){
             const p=l.split(' '); const mi=p.indexOf('multipv'); const k=mi>=0?+p[mi+1]:1; const si=p.indexOf('score');
@@ -64,7 +73,7 @@ window.EngineKit=(()=>{
             const pv=[]; for(let j=p.indexOf('pv')+1;j<p.length&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(p[j]);j++) pv.push(p[j]);
             lines[k]={uci:p[p.indexOf('pv')+1],cp,mate,pv};
           }
-          if(l.startsWith('bestmove')){ restarts=0; finish(Object.keys(lines).sort((a,b)=>a-b).map(k=>lines[k])) }
+          if(l.startsWith('bestmove')){ restarts=0; finish(got()) }
         };
         w.postMessage('setoption name MultiPV value '+multipv); w.postMessage('position fen '+fen); w.postMessage('go depth '+depth);
       }));
@@ -74,8 +83,9 @@ window.EngineKit=(()=>{
       start();
       const job=()=>ready.then(()=>new Promise(res=>{
         if(!w||failed){res(null);return}
-        let done=false; const t0=Date.now(); const finish=u=>{ if(done) return; done=true; clearTimeout(kill); listener=null; w&&w.postMessage('setoption name UCI_LimitStrength value false'); res(u) };
-        const kill=setTimeout(()=>{ finish(null); restart(slept(t0)) },movetime+6000);
+        let done=false; const t0=Date.now(); const finish=u=>{ if(done) return; done=true; clearTimeout(kill); if(running===stop) running=null; listener=null; w&&w.postMessage('setoption name UCI_LimitStrength value false'); res(u) };
+        const stop=()=>finish(null); running=stop;
+        const kill=setTimeout(()=>{ if(done) return; finish(null); restart(slept(t0)) },movetime+6000);
         listener=l=>{ if(l.startsWith('bestmove')){ restarts=0; const u=l.split(' ')[1]; finish(u&&u!=='(none)'?u:null) } };
         w.postMessage('setoption name MultiPV value 1'); w.postMessage('setoption name UCI_LimitStrength value true');
         w.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,Math.round(elo))));
@@ -88,7 +98,7 @@ window.EngineKit=(()=>{
     const raw=E.analyse, cache=new Map(), inflight=new Map();
     E.analyse=function(fen,depth,mpv=1,limitMs){ const k=fen+'|'+depth+'|'+mpv; if(cache.has(k)) return Promise.resolve(cache.get(k));
       if(inflight.has(k)) return inflight.get(k);
-      const p=raw(fen,depth,mpv,limitMs).then(r=>{ inflight.delete(k); if(r&&r.length){ cache.set(k,r); if(cache.size>3000) cache.delete(cache.keys().next().value) } return r },e=>{ inflight.delete(k); throw e });
+      const p=raw(fen,depth,mpv,limitMs).then(r=>{ inflight.delete(k); if(r&&r.length&&!r.partial){ cache.set(k,r); if(cache.size>3000) cache.delete(cache.keys().next().value) } return r },e=>{ inflight.delete(k); throw e });
       inflight.set(k,p); return p };
     return E;
   }
