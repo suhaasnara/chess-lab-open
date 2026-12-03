@@ -728,8 +728,8 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
   </details>
   <details class="card hq" id="h-ratings"><summary>How do the ratings work?</summary>
     <ul class="hlist">
-      <li><b>Tactics and Blind tactics:</b> an Elo rating against each puzzle’s Lichess rating. Only your first try at the
-          first move counts, and a hint (or a peek in Blind tactics) counts as a miss. It moves quickly for your first 30
+      <li><b>Tactics and Blind tactics:</b> an Elo rating against each puzzle’s Lichess rating. Only your first try at each
+          puzzle counts: a wrong move anywhere in the line, or a hint (or a peek in Blind tactics), counts as a miss. It moves quickly for your first 30
           puzzles (K = 32), then settles (K = 16).</li>
       <li><b>Openings:</b> every line starts at 1800. Each move you find is scored by how hard it was to find: a move masters
           choose half the time counts as a 2200 find, a rarer one more. The line is rated once, when it ends.</li>

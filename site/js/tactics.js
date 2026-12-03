@@ -149,7 +149,9 @@ function userMove(from,to,promo){
   const hit=uci===exp||uci.slice(0,4)===exp.slice(0,4)&&(!exp[4]||exp[4]===uci[4]);
   /* any mate also counts, as on Lichess */
   if(!hit&&!test.in_checkmate()){
-    if(S.step===(S.cur.pre!==false?1:0)&&!S.failedFirst&&!S.usedHint){ S.failedFirst=true; saveResult(S.cur.id,false); facts(); nextLabel() }
+    /* a wrong move anywhere in the line is a miss, as on Lichess (3 Dec 2026, his call after the deep review: only the
+       first move counted, so a miss on move 2 or 3 still gained rating and read "Solved ✓ first try") */
+    if(!S.failedFirst&&!S.usedHint){ S.failedFirst=true; saveResult(S.cur.id,false); facts(); nextLabel() }
     board.flash([from,to],'bad');
     status('bad',`${m.san} isn’t it.`,'Try again, or press Hint or Solution.');
     return;
