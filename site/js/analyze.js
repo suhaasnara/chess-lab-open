@@ -109,13 +109,16 @@ async function fetchChesscom(user,blitz){
     for(const j of ((r.body&&r.body.games)||[]).reverse()){
       if(j.rules!=='chess'||!(j.time_class==='rapid'||blitz&&j.time_class==='blitz')) continue;
       if(j.time_class==='daily') continue; /* rapid only: chess.com has no classical pool */
+      /* rated games from the normal start only, as the Lichess fetch (rated=true, standard): an unrated game counted in the
+         results and performance, and an odds or set-up game was replayed from the normal start (deep review, 3 Dec 2026) */
+      if(j.rated===false||/\[SetUp "1"\]/.test(j.pgn||'')||j.initial_setup&&j.initial_setup.split(' ')[0]!=='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR') continue;
       const color=j.white.username.toLowerCase()===user.toLowerCase()?'w':'b';
       const g=new Chess();
       const body=(j.pgn||'').replace(/\{[^}]*\}/g,' ').replace(/\[[^\]]*\]\s*/g,'').replace(/\d+\.\.\./g,'');
-      const toks=body.match(/[^\s]+/g)||[]; const moves=[];
+      const toks=body.match(/[^\s]+/g)||[]; const moves=[]; let bad=false;
       for(const t of toks){ if(/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) continue; const san=t.replace(/^\d+\.+/,''); if(!san) continue;
-        const m=g.move(san,{sloppy:true}); if(!m) break; moves.push(m.san) }
-      if(moves.length<10) continue;
+        const m=g.move(san,{sloppy:true}); if(!m){ bad=true; break } moves.push(m.san) }
+      if(bad||moves.length<10) continue;   /* a move that doesn't read: the game is left out, never analysed cut short */
       games.push({site:'chesscom',sys:'chesscom',id:j.url,date:new Date(j.end_time*1000).toISOString().slice(0,10),
         white:j.white.username,black:j.black.username,wr:j.white.rating,br:j.black.rating,color,ts:j.end_time*1000,
         result:j.white.result==='win'?'1-0':j.black.result==='win'?'0-1':'1/2-1/2',

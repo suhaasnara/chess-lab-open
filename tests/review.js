@@ -172,4 +172,18 @@ module.exports=async H=>{
     assert(S.ply===2&&S.g.turn()==='b'&&S.rows.length===1&&S.rows[0].n===1,'White’s 2.Rxa1 is the opponent’s, then it is your move 2...h6 ('+S.ply+')');
     assert(/1…/.test(w.document.getElementById('g-moves').textContent),'the moves read 1… Ra1');
   }
+
+  section('t163: Analyze: Chess.com games are rated games from the normal start, never cut short');
+  {
+    const {w}=await makePage(); const A=w.AnalyzeTab;
+    const res=(status,body)=>({ok:status>=200&&status<300,status,json:async()=>body,text:async()=>JSON.stringify(body),headers:{get:()=>null}});
+    const pgn='[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 1-0';
+    const base={rules:'chess',time_class:'rapid',pgn,white:{username:'someone',rating:1500,result:'win'},black:{username:'other',rating:1500,result:'checkmated'}};
+    const games=[{...base,url:'u1',end_time:1764000001,rated:true},{...base,url:'u2',end_time:1764000002,rated:false},
+      {...base,url:'u3',end_time:1764000003,rated:true,pgn:'[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBN1 w Qkq - 0 1"]\n\n'+pgn.split('\n\n')[1]},
+      {...base,url:'u4',end_time:1764000004,rated:true,pgn:pgn.replace('10. d4 Nbd7','10. d4 Nbd7 11. Qxh7 Kxh7')}];
+    w.fetch=async u=>/archives$/.test(u)?res(200,{archives:['https://api.chess.com/pub/player/someone/games/m1']}):res(200,{games});
+    const g=await A.fetchChesscom('someone',false);
+    assert(g.length===1&&g[0].id==='u1','only the rated game from the normal start, read to its end ('+g.map(x=>x.id).join()+')');
+  }
 };
