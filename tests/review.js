@@ -158,4 +158,18 @@ module.exports=async H=>{
     const r=await w.AnalyzeTab.evalsFor(game,{games:5,cache:false,mode:'standard'});
     assert(r&&r.length===moves.length&&r[r.length-1]===0&&!game.evfail,'the stalemate is a draw (0); the game was dropped as "Stockfish didn’t answer" on every run');
   }
+
+  section('t162: Guess the move: your own game from a position with Black to move');
+  {
+    const {w}=await makePage({analyse:async()=>[{uci:'a1a2',cp:0,mate:null,pv:[]}]});
+    const pgn='[White "A"]\n[Black "B"]\n[Result "0-1"]\n[SetUp "1"]\n[FEN "6k1/5ppp/8/8/8/8/r4PPP/1R4K1 b - - 0 1"]\n\n1... Ra1 2. Rxa1 h6 0-1';
+    w.document.getElementById('g-addbox').value=pgn; w.document.getElementById('g-addside').value='black';
+    await w.GtmTab.addGames(); await sleep(1500);
+    const S=w.GtmTab.state;
+    assert(S.game.winner==='b'&&S.ply===0&&S.g.turn()==='b','you play Black’s first move yourself (1...Ra1 was played for you as the opponent’s)');
+    assert(/Move 1/.test(w.document.getElementById('g-status').textContent),'… as move 1');
+    await w.GtmTab.userMove('a2','a1'); for(let i=0;i<40&&S.ply<2;i++) await sleep(100);
+    assert(S.ply===2&&S.g.turn()==='b'&&S.rows.length===1&&S.rows[0].n===1,'White’s 2.Rxa1 is the opponent’s, then it is your move 2...h6 ('+S.ply+')');
+    assert(/1…/.test(w.document.getElementById('g-moves').textContent),'the moves read 1… Ra1');
+  }
 };

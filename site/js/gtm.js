@@ -99,10 +99,10 @@ function next(){
   const g=S.game;
   if(S.read||S.done) return;
   if(S.ply>=g.moves.length) return endGame();
-  const mover=S.ply%2===0?'w':'b';
+  const mover=moverAt(g,S.ply);
   if(mover!==g.winner){ const gen=S.gen; setTimeout(()=>{ if(gen!==S.gen||S.read) return; applyMove(g.moves[S.ply],'opp'); S.ply++; next() },520); return }
   S.answered=false; S.hintStage=0; S.left=tries()-1;
-  const n=Math.floor(S.ply/2)+1;
+  const n=moveNo(g,S.ply);
   askNow(n);
   backBtn();
 }
@@ -114,7 +114,12 @@ function askNow(n){
 }
 /* Take back (B), as on the private site: back to your last guess to try another move. The first answer keeps its
    score: a retry changes no points and no row of the table. Only while it is your move (the reply has been played). */
-function canBack(){ const g=S.game; return !!(g&&!S.done&&!S.busy&&!S.read&&S.rows.length&&(S.ply%2===0?'w':'b')===g.winner&&S.rows[S.rows.length-1].ply<S.ply) }
+/* who moves at a ply, and its move number, from the game's start (deep review, 3 Dec 2026: your own PGN from a FEN with
+   Black to move was played as if White moved first, so your moves went to the opponent and the numbers were off) */
+const offB=g=>g&&g.fen&&g.fen.split(' ')[1]==='b'?1:0;
+const moverAt=(g,ply)=>(ply+offB(g))%2===0?'w':'b';
+const moveNo=(g,ply)=>Math.floor((ply+offB(g))/2)+(g&&g.fen&&parseInt(g.fen.split(' ')[5],10)||1);
+function canBack(){ const g=S.game; return !!(g&&!S.done&&!S.busy&&!S.read&&S.rows.length&&moverAt(g,S.ply)===g.winner&&S.rows[S.rows.length-1].ply<S.ply) }
 function backBtn(){ const b=$('g-takeback'); if(b){ b.hidden=!S.game||S.done||S.read; b.disabled=!canBack() } }
 function takeBack(){
   if(!canBack()) return false;
@@ -124,7 +129,7 @@ function takeBack(){
   const h=S.g.history({verbose:true}), m=h[h.length-1];
   board.set(S.g,{last:m?{from:m.from,to:m.to}:null,orient:board.orient}); renderMoves();
   critRing(S.crit&&S.crit.has(S.ply));
-  status(S.crit&&S.crit.has(S.ply)?'crit':'',`Move ${Math.floor(S.ply/2)+1}: try another move.`,`A retry: your first answer (${last.guess}) is what counts.`);
+  status(S.crit&&S.crit.has(S.ply)?'crit':'',`Move ${moveNo(S.game,S.ply)}: try another move.`,`A retry: your first answer (${last.guess}) is what counts.`);
   backBtn();
 }
 /* Next game: from your own games, the next of yours (27 Nov 2026, roadmap #281: it opened a built-in game) */
@@ -135,7 +140,7 @@ function restart(){ if(!S.game) return false; if(S.game.own) load(ownGame(S.game
 async function userMove(from,to,promo){
   const g=S.game;
   if(!g||S.done||S.busy||S.read) return;
-  const mover=S.ply%2===0?'w':'b';
+  const mover=moverAt(g,S.ply);
   if(mover!==g.winner) return;
   const test=new Chess(S.g.fen()); const m=test.move({from,to,promotion:promo||'q'}); if(!m) return;
   const uci=from+to+(m.promotion||'');
@@ -168,7 +173,7 @@ async function userMove(from,to,promo){
   const retry=S.retry===S.ply; S.retry=null;
   if(retry){ const v=verdict[0]; if(uci.slice(0,4)===gameUci.slice(0,4)) S.got--; else if(v==='good') S.alsoGood--; else S.missed--; earned=0 }   /* a retry: nothing is counted again */
   else{ S.pts+=earned;
-    S.rows.push({ply:S.ply,n:Math.floor(S.ply/2)+1,game:g.moves[S.ply],guess:m.san,earned,max:info.pts}) }
+    S.rows.push({ply:S.ply,n:moveNo(g,S.ply),game:g.moves[S.ply],guess:m.san,earned,max:info.pts}) }
   /* a weaker guess with a try left: the piece goes back, the game move stays hidden, and the next try goes the retry way */
   if(verdict[0]==='warn'&&(S.left||0)>0){
     S.left--; S.retry=S.ply; S.hintStage=0;
@@ -188,13 +193,13 @@ async function userMove(from,to,promo){
 function hint(){
   const g=S.game;
   if(!g||S.done||S.busy||S.read) return;
-  const mover=S.ply%2===0?'w':'b'; if(mover!==g.winner) return;
+  const mover=moverAt(g,S.ply); if(mover!==g.winner) return;
   const gm=new Chess(S.g.fen()).move(g.moves[S.ply]); if(!gm) return;
   if(S.hintStage===0){ S.hintStage=1; board.setHint(gm.from); status('warn','Hint: this piece moves.','Press Hint again to see the move (it then earns nothing).') }
   else{
     board.setHint(gm.from,gm.to); critRing(false); status('warn','It was '+g.moves[S.ply]+'.','No points for this one.');
     if(S.retry===S.ply) S.retry=null;
-    else{ S.missed++; S.rows.push({ply:S.ply,n:Math.floor(S.ply/2)+1,game:g.moves[S.ply],guess:'(shown)',earned:0,max:(g.m[String(S.ply)]||{}).pts||1}) }
+    else{ S.missed++; S.rows.push({ply:S.ply,n:moveNo(g,S.ply),game:g.moves[S.ply],guess:'(shown)',earned:0,max:(g.m[String(S.ply)]||{}).pts||1}) }
     applyMove(g.moves[S.ply],'me'); S.ply++; renderScore(); { const tk=S.tick=(S.tick||0)+1; setTimeout(()=>{ if(tk===S.tick) next() },900) }
   }
 }
@@ -231,7 +236,7 @@ function drawGraph(){
     const r=byPly[k], i=+k; if(i>=n) continue;
     const col=r.earned>=r.max&&r.max>0?'var(--good)':r.earned>0?'var(--warn)':(r.max===0?'var(--muted)':'var(--bad)');
     if(S.crit&&S.crit.has(i)) dots+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(c(i)).toFixed(1)}" r="7" fill="none" stroke="var(--brass)" stroke-width="2"/>`;
-    dots+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(c(i)).toFixed(1)}" r="${r.max===2?4.2:3}" fill="${col}" stroke="var(--white)" stroke-width="1"><title>${r.n}${i%2?'…':'.'}${esc(r.game)} (${pawns(ev[i])}) — you: ${esc(r.guess)}, ${r.earned}/${r.max}</title></circle>`;
+    dots+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(c(i)).toFixed(1)}" r="${r.max===2?4.2:3}" fill="${col}" stroke="var(--white)" stroke-width="1"><title>${r.n}${moverAt(g,i)==='b'?'…':'.'}${esc(r.game)} (${pawns(ev[i])}) — you: ${esc(r.guess)}, ${r.earned}/${r.max}</title></circle>`;
   }
   const th=g.theory>0?`<rect x="${P}" y="${P}" width="${Math.max(0,X(g.theory-1)-P).toFixed(1)}" height="${H-2*P}" fill="var(--band)"/>`:'';
   $('g-graph').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evaluation through the game, White's side">
@@ -262,8 +267,8 @@ function renderMoves(){
   const vg=new Chess(g.fen||undefined), vfen=[]; for(let i=0;i<upto;i++){ vfen.push(vg.fen()); vg.move(g.moves[i],{sloppy:true}) } vfen.push(vg.fen());
   let html=g.intro?`<div class="gnote gintro"><p>${esc(g.intro)}</p></div>`:'';
   for(let i=0;i<upto;i++){
-    if(i%2===0||notes[i-1]) html+=`<span class="note">${Math.floor(i/2)+1}${i%2?'…':'.'}</span> `;
-    const r=byPly[i], mine=(i%2===0?'w':'b')===g.winner;
+    if(moverAt(g,i)==='w'||i===0||notes[i-1]) html+=`<span class="note">${moveNo(g,i)}${moverAt(g,i)==='b'?'…':'.'}</span> `;
+    const r=byPly[i], mine=moverAt(g,i)===g.winner;
     let mark='', cls='';
     if(i<g.theory) mark=mine&&!S.read?' <span class="note">book</span>':'';
     else if(r){ if(r.guess===g.moves[i]){ mark=' ✓'; cls='ok' } else if(r.earned>0){ mark=' ≈'; cls='inacc' } else { mark=' ✗'; cls='miss' } }
@@ -334,7 +339,7 @@ function init(){
   board.set(new Chess(),{locked:true});
   fetch(Site.url('gtmIndex')).then(r=>r.json()).then(j=>{ INDEX=j; renderList() }).catch(()=>{ INDEX=[]; renderList() });
   fetch(Site.url('gtmCrit')).then(r=>r.json()).then(j=>{ CRIT=j||{}; renderList();
-    if(S.game&&!S.game.own&&!S.done){ S.crit=critOf(S.game); if(!S.busy&&(S.ply%2===0?'w':'b')===S.game.winner&&S.ply>=S.game.theory) askNow(Math.floor(S.ply/2)+1) } }).catch(()=>{ CRIT={} });
+    if(S.game&&!S.game.own&&!S.done){ S.crit=critOf(S.game); if(!S.busy&&moverAt(S.game,S.ply)===S.game.winner&&S.ply>=S.game.theory) askNow(moveNo(S.game,S.ply)) } }).catch(()=>{ CRIT={} });
   $('g-src').addEventListener('change',e=>{ if(e.target.name==='g-src'){ S.src=e.target.value; renderList() } });
   $('g-list').addEventListener('click',ev=>{ const d=ev.target.closest('[data-del]'); if(d){ ev.stopPropagation(); removeOwn(d.dataset.del); return }
     const b=ev.target.closest('.drill[data-id]'); if(b){ const f=entry(b.dataset.id); if(f) load(f) } });
