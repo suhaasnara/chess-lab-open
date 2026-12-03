@@ -200,7 +200,7 @@ function markGame(game,evs){
   const g=new Chess(); const fens=[g.fen()];
   for(const san of game.moves){ if(!g.move(san)) break; fens.push(g.fen()) }
   const n=Math.min(evs.length,game.moves.length);
-  const top=i=>!!game.ef&&game.ef[i]==='1';   /* the move played at ply i was the engine's first choice: no drop is counted on it */
+  const top=i=>!!game.ef&&game.ef[i]==='1', lb=game.ef?null:lichessBest(game.analysis);   /* the move played at ply i was the engine's first choice: no drop is counted on it */
   const kinds=gameMarks(evs.slice(0,n),game.analysis,game.ef), acc=Accuracy.moves(accEvals(evs.slice(0,n),game.analysis),true);
   const lost=i=>{ const m=acc.find(x=>x.ply===i); return m&&!top(i)?Math.max(0,m.before-m.after):0 };
   for(let i=0;i<n;i++){
@@ -226,7 +226,7 @@ function markGame(game,evs){
       out.moves.push({ply:i,winLost:lost(i),kind:kinds[i]||'',before:prev*sign,after:cur*sign});
       /* a Blunder check candidate (the kit's tools/blundercheck rule): your Win% fell 15+ points from 30% or more */
       const w0=WinPct.pct(prev*sign), w1=WinPct.pct(cur*sign);
-      if(!top(i)&&w0>=30&&w0-w1>=15&&fens[i]&&fens[i+1]){ const c=bcCand(fens[i],game.moves[i]);
+      if(!top(i)&&!(lb&&lb(i))&&w0>=30&&w0-w1>=15&&fens[i]&&fens[i+1]){   /* nor Lichess's own move (lichessBest) */ const c=bcCand(fens[i],game.moves[i]);
         if(c) out.bcand.push({ply:i,fen:fens[i],san:game.moves[i],uci:c.uci,nul:c.nul,w0,w1,after:fens[i+1],reply:game.moves[i+1]||''}) }
       if(kinds[i]){
         const kind=kinds[i]; out[kind]++;

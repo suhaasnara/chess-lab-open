@@ -165,9 +165,17 @@ function accEvals(evs,analysis){
   return out;
 }
 const MARK={inaccuracy:'inacc',mistake:'mist',blunder:'blun'};
+/* Lichess's server analysis judges a move only where its engine wanted another one: those plies carry best / variation /
+   judgment. Where a game has that analysis (and no Stockfish ef of ours), a ply without them is the move Lichess's engine
+   would have played, so it gets no mark, as on Lichess (deep review, 3 Dec 2026: 7 of the fixture games' own best moves
+   were marked ?! or ?). Returns null when the analysis judges nothing (evals from a PGN file). */
+function lichessBest(analysis){
+  const j=a=>!!(a&&(a.best||a.variation||a.judgment));
+  if(!Array.isArray(analysis)||!analysis.some(j)) return null;
+  return i=>!!analysis[i]&&!j(analysis[i]) }
 function gameMarks(evs,analysis,ef){
-  const E=accEvals(evs,analysis);
-  return E.slice(1).map((e,i)=>MARK[Accuracy.advice(E[i],e,i%2===0,!!ef&&ef[i]==='1')]||'');
+  const E=accEvals(evs,analysis), lb=ef?null:lichessBest(analysis);
+  return E.slice(1).map((e,i)=>MARK[Accuracy.advice(E[i],e,i%2===0,ef?ef[i]==='1':!!lb&&lb(i))]||'');
 }
 /* When a reviewed item comes back (Drills, Endgames, Blunder check: solved 3, 7, then 21 days later; a miss the next day),
    in words for the result strip (26 Nov 2026, roadmap #258: say what was recorded and when it comes back).

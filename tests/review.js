@@ -133,6 +133,23 @@ module.exports=async H=>{
     assert(/Counted as a miss/.test(w.document.getElementById('eg-status').textContent),'… and says so');
   }
 
+  section('t160: Analyze: no mark on the move Lichess’s own analysis played (its server analysis judges only other moves)');
+  {
+    const {w}=await makePage();
+    const F=require('./fixtures/accuracy.json'); let extra=0, tot=0, kept=0, judgedN=0;
+    for(const c of F.games.filter(c=>c.bestPlayed.length)){
+      const judged=new Map(c.lichess.judgments.map(j=>[j[0],j]));
+      const analysis=c.evals.slice(1).map((e,i)=>{ const o=typeof e==='object'&&e&&e.mate!=null?{mate:e.mate}:{eval:typeof e==='object'?e.cp:e}; if(judged.has(i)) o.best='a1a2'; return o });
+      const evs=analysis.map(a=>a.mate!=null?(a.mate>0?99:-99):a.eval/100);
+      const marks=w.gameMarks(evs,analysis,undefined);
+      for(const p of c.bestPlayed){ tot++; if(marks[p]) extra++ }
+      for(const [p] of judged){ judgedN++; if(marks[p]) kept++ } }
+    assert(tot>0&&extra===0,'Lichess’s own best moves get no mark ('+extra+' of '+tot+'; it was 7 of 7)');
+    assert(kept===judgedN,'every move Lichess judged still gets its mark ('+kept+' of '+judgedN+')');
+    const fileEvals=[{eval:20},{eval:30},{eval:-300}];
+    assert(w.gameMarks([0.2,0.3,-3],fileEvals,undefined)[2]==='blun','evals from a PGN file (no judgments) are marked as before');
+  }
+
   section('t161: Analyze: a game that ends in stalemate is analysed');
   {
     const {w}=await makePage({analyse:async fen=>{ const g=new w.Chess(fen); if(!g.moves().length) return []; const m=g.moves({verbose:true})[0]; return [{uci:m.from+m.to,cp:0.2,mate:null,pv:[]}] }});
