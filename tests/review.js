@@ -122,4 +122,14 @@ module.exports=async H=>{
     assert(/nextOkN\(prev,e\.ok\)/.test(src('endgames.js'))&&/nextOkN\(p\[d\.id\]\|\|null,ok\)/.test(src('blundercheck.js')),'Endgames and Blunder check use the same rule');
   }
 
+  section('t159: Endgames: a Hint or the Solution is a miss at once');
+  {
+    const {w}=await makePage();
+    const E=w.EndgamesTab; for(let i=0;i<50&&!E.data;i++) await sleep(20);
+    const z=E.data.positions[0]; E.load(z);
+    await E.solution();
+    const r=(w.Store.get('endgame-progress')||{})[z.id];
+    assert(r&&r.ok===false&&r.okN===0,'the Solution before a move records a miss (nothing was recorded, so it never came back tomorrow)');
+    assert(/Counted as a miss/.test(w.document.getElementById('eg-status').textContent),'… and says so');
+  }
 };
