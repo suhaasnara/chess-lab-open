@@ -145,7 +145,10 @@ window.Native=(()=>{
     if(!app||!WB) return; if(wbusy){ wagain=true; return } wbusy=true;
     try{
       wstate=await WB.status();
-      const res=((await WB.getPending())||{}).results||[];
+      /* nothing is recorded or acknowledged while "Restore your progress?" is open (deep review, 3 Dec 2026: a watch
+         result applied then was acked, so the watch dropped it, and Restore it wrote the backup over it); it is read
+         once the question is answered */
+      const res=offered?[]:((await WB.getPending())||{}).results||[];
       const done=site.store.get('watch-applied')||[], seen=new Set(done), ack=[]; let n=0;
       for(const r of res.slice().sort((a,b)=>(a.at||0)-(b.at||0))){            // oldest first, as they were solved
         if(!r||!r.rid) continue;
@@ -239,7 +242,7 @@ window.Native=(()=>{
         if(a==='restore'){ offered=false; put(b); return }
         const stamp=Due.day(b._t||Date.now());
         try{ await FS.rename({from:backupName(),to:`${site.name} backup (before ${stamp}).json`,directory:DOCS,toDirectory:DOCS}) }catch(e){}
-        offered=false });
+        offered=false; watchSync() });
   }
 
   /* ---- restoring a backup someone picked (Settings → Restore from a backup…, Progress → Import progress), 26 Nov 2026,

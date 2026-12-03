@@ -141,7 +141,7 @@ module.exports=async H=>{
     const game={id:'t151',site:'lichess',color:'w',result:'0-1',white:'made_up_me',black:'made_up_opp',moves:'e4 e5 Nf3 Nc6 Bc4 Bc5 h3 Nf6'.split(' '),
       analysis:[an(30),an(30),an(30),an(30),an(34),an(34),an(-150,{best:'c2c3',variation:'c3 Nf6 d3 d6 O-O a6',judgment:{name:'Blunder',comment:'Blunder. c3 was best.'}}),an(-150)]};
     const mate={id:'t151m',site:'lichess',color:'w',result:'0-1',white:'made_up_me',black:'made_up_opp',moves:'e4 e5 Bc4 Nc6 Qh5 Nf6 d3 g6'.split(' '),
-      analysis:[an(30),an(30),an(20),an(20),an(0),{mate:1},an(-50,{best:'h5f7',variation:'Qxf7#',judgment:{name:'Blunder'}}),an(-50)]};
+      analysis:[an(30),an(30),an(20),an(20),an(0),{mate:1,best:'g7g6',judgment:{name:'Blunder'}},an(-50,{best:'h5f7',variation:'Qxf7#',judgment:{name:'Blunder'}}),an(-50)]};
     const evs=await w.AnalyzeTab.evalsFor(game,{games:0}), mevs=await w.AnalyzeTab.evalsFor(mate,{games:0});
     w.AGames.saveRun({site:'lichess',user:'made_up_me',games:[game,mate]},new Map([['t151',evs],['t151m',mevs]]));
     assert(same(S.get('agames').g.t151.pv,{6:'c2c3 g8f6 d2d3 d7d6'})&&same(S.get('agames').g.t151m.pv,{6:'h5f7 #1'}),'Lichess’s line on the move it judged is kept with the game, cut the same way; a mate’s length rides along');

@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Think Ahead</title>
+<!-- Content-Security-Policy (3 Dec 2026, deep review): scripts and styles only from this site, plus the theme script
+     below by its hash (change that script and its hash changes: tests/review.js t170 checks it); requests only to the
+     services the Privacy answer names. GitHub Pages sends no headers, so it is a meta tag. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8JRsOegBPDntdEVZXPn6bTNrcEAR7rCjOBD0O12dq/8=' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://lichess.org https://tablebase.lichess.ovh https://api.chess.com https://www.youtube.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Think Ahead: a free chess trainer for openings, puzzles and your own games</title>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Think Ahead","url":"https://suhaasnarayanan.com/chess-lab-open/","applicationCategory":"GameApplication","operatingSystem":"Any (runs in the browser)","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"A free, open-source chess trainer: openings against real games, Lichess puzzles, calculation, endgames and drills from your own Lichess or Chess.com games. No account; progress stays in your browser.","license":"https://opensource.org/licenses/MIT"}</script>
 <meta name="description" content="A free, open-source chess trainer: openings against real games from 1000 to Elite, 11,000 puzzles, hard calculation, and drills from your own Lichess or Chess.com games. No account, nothing uploaded. By Suhaas Narayanan.">
 <link rel="canonical" href="https://suhaasnarayanan.com/chess-lab-open/">
 <link rel="icon" type="image/svg+xml" href="assets/pieces/cburnett/wN.svg">
@@ -47,6 +53,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 
 <main class="inner">
+<noscript><p class="card" style="margin-top:16px">Think Ahead runs in your browser and needs JavaScript: turn it on for this site to train here.</p></noscript>
 <h1 class="sr-only" id="view-title"></h1>
 
 <!-- ================= Today ================= -->
@@ -187,7 +194,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
          It is read and stored only on this device.</p>
       <div class="moverow" style="margin:0 0 8px"><input type="text" id="o-studyurl" placeholder="Or a Lichess study link: https://lichess.org/study/…" aria-label="Lichess study link">
         <button class="btn" id="o-studyget">Fetch</button></div>
-      <textarea id="o-pgnbox" rows="8" placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
+      <textarea id="o-pgnbox" rows="8" aria-label="Your repertoire as PGN" placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
       <div class="btns" style="margin-top:6px"><label class="btn sm" for="o-pgnfile">Choose a .pgn file</label><input type="file" id="o-pgnfile" accept=".pgn,text/plain,application/x-chess-pgn" class="sr-only"></div>
       <p class="note">Comments in braces, move marks (!, ?, $1 …) and Lichess arrows ([%cal], [%csl]) are kept and shown beside the moves.</p>
       <div class="row2" style="margin-top:8px">
@@ -587,7 +594,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <h2 id="g-addtitle">Add your own game</h2>
       <p class="note">Paste a PGN (one game or several) or choose a file. Notes in braces, side lines in brackets, move marks (!, ?, $1 …) and Lichess arrows are kept.
          It is read and stored only on this device.</p>
-      <textarea id="g-addbox" rows="8" placeholder="[White &quot;Me&quot;]&#10;[Black &quot;A friend&quot;]&#10;[Result &quot;1-0&quot;]&#10;&#10;1. e4 e5 2. Nf3 {the plan} Nc6 …"></textarea>
+      <textarea id="g-addbox" rows="8" aria-label="Your games as PGN" placeholder="[White &quot;Me&quot;]&#10;[Black &quot;A friend&quot;]&#10;[Result &quot;1-0&quot;]&#10;&#10;1. e4 e5 2. Nf3 {the plan} Nc6 …"></textarea>
       <div class="row2" style="margin-top:8px">
         <label class="field">Guess the moves of
           <select id="g-addside"><option value="winner">The winner (White in a draw)</option><option value="white">White</option><option value="black">Black</option></select></label>
@@ -727,11 +734,12 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
   </details>
   <details class="card hq" id="h-ratings"><summary>How do the ratings work?</summary>
     <ul class="hlist">
-      <li><b>Tactics and Blind tactics:</b> an Elo rating against each puzzle’s Lichess rating. Only your first try at the
-          first move counts, and a hint (or a peek in Blind tactics) counts as a miss. It moves quickly for your first 30
+      <li><b>Tactics and Blind tactics:</b> an Elo rating against each puzzle’s Lichess rating. Only your first try at each
+          puzzle counts: a wrong move anywhere in the line, or a hint (or a peek in Blind tactics), counts as a miss. It moves quickly for your first 30
           puzzles (K = 32), then settles (K = 16).</li>
       <li><b>Openings:</b> every line starts at 1800. Each move you find is scored by how hard it was to find: a move masters
-          choose half the time counts as a 2200 find, a rarer one more. The line is rated once, when it ends.</li>
+          choose half the time counts as a 2200 find, a rarer one more. The line is rated once, when it ends;
+          a hint takes that move's credit, and leaving a line after a miss or a hint rates it then.</li>
       <li><b>Calculation:</b> your score is how far your line follows the solution, every move of both sides. A different
           first move counts if Stockfish finds it as good.</li>
     </ul>
@@ -808,8 +816,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <li><b>Endgames:</b> positions off the stored lines are sent to the <a href="https://tablebase.lichess.ovh">Lichess tablebase</a>.</li>
       <li><b>Review on Lichess:</b> sends that game's moves to Lichess to open its analysis board.</li>
       <li><b>Watch:</b> "Get title" asks YouTube (www.youtube.com) for a video's title.</li>
-      <li><b>The engine:</b> Stockfish ships with the site and the app. On the website only, if your browser can't run that copy, one is fetched from
-          unpkg.com or cdnjs.cloudflare.com.</li>
+      <li><b>The engine:</b> Stockfish ships with the site and the app, and nothing is fetched for it from anywhere else.</li>
     </ul>
     <p>Those services receive the request from your device (and so its IP address), under their own privacy policies.
        The website itself is served by GitHub Pages, which, like any web host, sees each request for its files

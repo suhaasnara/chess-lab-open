@@ -109,13 +109,16 @@ async function fetchChesscom(user,blitz){
     for(const j of ((r.body&&r.body.games)||[]).reverse()){
       if(j.rules!=='chess'||!(j.time_class==='rapid'||blitz&&j.time_class==='blitz')) continue;
       if(j.time_class==='daily') continue; /* rapid only: chess.com has no classical pool */
+      /* rated games from the normal start only, as the Lichess fetch (rated=true, standard): an unrated game counted in the
+         results and performance, and an odds or set-up game was replayed from the normal start (deep review, 3 Dec 2026) */
+      if(j.rated===false||/\[SetUp "1"\]/.test(j.pgn||'')||j.initial_setup&&j.initial_setup.split(' ')[0]!=='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR') continue;
       const color=j.white.username.toLowerCase()===user.toLowerCase()?'w':'b';
       const g=new Chess();
       const body=(j.pgn||'').replace(/\{[^}]*\}/g,' ').replace(/\[[^\]]*\]\s*/g,'').replace(/\d+\.\.\./g,'');
-      const toks=body.match(/[^\s]+/g)||[]; const moves=[];
+      const toks=body.match(/[^\s]+/g)||[]; const moves=[]; let bad=false;
       for(const t of toks){ if(/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)) continue; const san=t.replace(/^\d+\.+/,''); if(!san) continue;
-        const m=g.move(san,{sloppy:true}); if(!m) break; moves.push(m.san) }
-      if(moves.length<10) continue;
+        const m=g.move(san,{sloppy:true}); if(!m){ bad=true; break } moves.push(m.san) }
+      if(bad||moves.length<10) continue;   /* a move that doesn't read: the game is left out, never analysed cut short */
       games.push({site:'chesscom',sys:'chesscom',id:j.url,date:new Date(j.end_time*1000).toISOString().slice(0,10),
         white:j.white.username,black:j.black.username,wr:j.white.rating,br:j.black.rating,color,ts:j.end_time*1000,
         result:j.white.result==='win'?'1-0':j.black.result==='win'?'0-1':'1/2-1/2',
@@ -169,6 +172,9 @@ async function evalsFor(game,budget,onStep){
     const mv=g.move(game.moves[i]); if(!mv) break;
     ef+=first&&first.slice(0,4)===mv.from+mv.to&&(first[4]||'')===(mv.promotion||'')?'1':'0'; first=null;
     if(g.in_checkmate()){ evs.push(g.turn()==='w'?-MATE/100:MATE/100); break }
+    /* stalemate: Stockfish answers with no line (bestmove (none)), which read as no answer, so a game ending in stalemate
+       could never be analysed (deep review, 3 Dec 2026); it is a draw, 0 */
+    if(g.in_stalemate()){ evs.push(0); break }
     let a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);
     if((!a||!a.length)&&!stopReq&&!SharedEngine.failed) a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);   /* one more try */
     /* no answer: the game is not analysed (27 Nov 2026, roadmap #271: the eval before, or 0, was stored for the position
@@ -197,7 +203,7 @@ function markGame(game,evs){
   const g=new Chess(); const fens=[g.fen()];
   for(const san of game.moves){ if(!g.move(san)) break; fens.push(g.fen()) }
   const n=Math.min(evs.length,game.moves.length);
-  const top=i=>!!game.ef&&game.ef[i]==='1';   /* the move played at ply i was the engine's first choice: no drop is counted on it */
+  const top=i=>!!game.ef&&game.ef[i]==='1', lb=game.ef?null:lichessBest(game.analysis);   /* the move played at ply i was the engine's first choice: no drop is counted on it */
   const kinds=gameMarks(evs.slice(0,n),game.analysis,game.ef), acc=Accuracy.moves(accEvals(evs.slice(0,n),game.analysis),true);
   const lost=i=>{ const m=acc.find(x=>x.ply===i); return m&&!top(i)?Math.max(0,m.before-m.after):0 };
   for(let i=0;i<n;i++){
@@ -223,7 +229,7 @@ function markGame(game,evs){
       out.moves.push({ply:i,winLost:lost(i),kind:kinds[i]||'',before:prev*sign,after:cur*sign});
       /* a Blunder check candidate (the kit's tools/blundercheck rule): your Win% fell 15+ points from 30% or more */
       const w0=WinPct.pct(prev*sign), w1=WinPct.pct(cur*sign);
-      if(!top(i)&&w0>=30&&w0-w1>=15&&fens[i]&&fens[i+1]){ const c=bcCand(fens[i],game.moves[i]);
+      if(!top(i)&&!(lb&&lb(i))&&w0>=30&&w0-w1>=15&&fens[i]&&fens[i+1]){   /* nor Lichess's own move (lichessBest) */ const c=bcCand(fens[i],game.moves[i]);
         if(c) out.bcand.push({ply:i,fen:fens[i],san:game.moves[i],uci:c.uci,nul:c.nul,w0,w1,after:fens[i+1],reply:game.moves[i+1]||''}) }
       if(kinds[i]){
         const kind=kinds[i]; out[kind]++;
@@ -323,7 +329,7 @@ function renderFiles(){
      one and it stays unticked (pgn-not-me) */
   const notMe=new Set(Store.get('pgn-not-me')||[]), AL=new Map();
   for(const a of PgnFile.aliases({games:M.games},[...ticked])){ const n=shown(a.name)||a.name, k=PgnFile.nameKey(n);
-    AL.set(n,a); if(!notMe.has(k)) ticked.add(n) }
+    AL.set(n,a); if(!notMe.has(k)&&!a.clash) ticked.add(n) }
   $('a-pgnwho').hidden=!FILES.length;
   const main=names.filter(([n,c],i)=>!AL.has(n)&&(i<2||c>=2||ticked.has(n))).slice(0,12), rest=names.filter(x=>!AL.has(x[0])&&!main.includes(x)).slice(0,40);
   const chip=([n,c])=>`<label class="chip achk"><input type="checkbox" value="${esc(n)}"${ticked.has(n)?' checked':''}> ${esc(n)} <span class="note">${c}</span></label>`;

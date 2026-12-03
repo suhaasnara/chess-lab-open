@@ -75,12 +75,19 @@ function items(){
     title:'Opening line: '+o.name,meta:st.lines?`rating ${st.rating} · ${Help.n(st.lines,'line')}`:'new for you'}) }
   return out;
 }
+/* yesterday on this device's calendar: a day back by the date, not 24 hours (deep review, 3 Dec 2026: on the day after
+   the clocks went forward, between midnight and 1 am, 24 hours back was the day before yesterday and the streak reset;
+   in the last hour of the day the clocks went back, 24 hours back was the same day) */
+const yesterday=()=>{ const d=new Date(); d.setDate(d.getDate()-1); return dayKey(d.getTime()) };
+/* the whole plan is there: the puzzles and the endgames have loaded (or the endgames failed). Until then the list holds
+   only what was ready first (an opening line done today read "1 of 1 done" and saved the streak; deep review) */
+const planReady=()=>(TacticsTab.lib||[]).length>0&&!!EndgamesTab.data;
 function streak(all,done){
   const s=Store.get('today-streak')||{n:0,last:null};
-  if(all&&done===all&&s.last!==dayKey()){
-    const y=dayKey(Date.now()-DAY); s.n=s.last===y?s.n+1:1; s.last=dayKey(); Store.put('today-streak',s);
+  if(all&&done===all&&s.last!==dayKey()&&planReady()){
+    s.n=s.last===yesterday()?s.n+1:1; s.last=dayKey(); Store.put('today-streak',s);
   }
-  return s.last===dayKey()||s.last===dayKey(Date.now()-DAY)?s.n:0;
+  return s.last===dayKey()||s.last===yesterday()?s.n:0;
 }
 /* The page, as Chess Lab's Today: the session bar, the Endgame / Opening line / Watch cards and the Up next list on the
    left; every item is played right here, on the board. Today hosts that tab's own panel (Drills, Tactics, Endgames, or the
@@ -160,7 +167,7 @@ function draw(fresh){
   const list=items(), done=list.filter(x=>x.done).length, n=streak(list.length,done);
   const here=list.filter(x=>INPLACE[x.kind]), rows=here.filter(x=>ROWS[x.kind]);
   $('td-head').innerHTML=TV.session('Today’s session',done,list.length,n?n+'-day streak':'')+
-    (list.length&&done>=list.length?'<div class="empty" style="margin-bottom:10px">Session complete. Come back tomorrow, or keep going in <a href="#drills">Drills</a> and <a href="#tactics">Tactics</a>.</div>':'');
+    (list.length&&done>=list.length&&planReady()?'<div class="empty" style="margin-bottom:10px">Session complete. Come back tomorrow, or keep going in <a href="#drills">Drills</a> and <a href="#tactics">Tactics</a>.</div>':'');
   /* no games yet: Analyze my games as the first card (1 Dec 2026, TestFlight notes: the note under the list was easy to miss) */
   const nd=(Store.get('adrills')||[]).length;
   $('td-cards').innerHTML=(nd?'':'<div class="card watoday tdgames" id="td-games"><div class="wthead"><span class="label">Your games</span></div><p class="tdgames-p">Type your Lichess or Chess.com username: you get a report card, and drills from your own mistakes that join this session.</p><span class="btns"><a class="btn sm primary" href="#analyze?focus=user" id="td-analyze">Analyze my games</a></span></div>')+cards(list);

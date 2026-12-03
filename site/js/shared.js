@@ -28,7 +28,15 @@ window.Settings=(()=>{
     dispatchEvent(new Event('settings-change')) };
   const boot=()=>{ const b=get('board'); if(b!=='maple') document.body.dataset.board=b; classes() };
   if(document.body) boot(); else document.addEventListener('DOMContentLoaded',boot);
-  return {DEF,get,set,all:()=>({...DEF,...cur})};
+  /* the settings you changed, for a backup, and a backup's written back (3 Dec 2026, deep review: Backup said it kept
+     your settings, but they live under clo-settings, outside the clo: keys it exported) */
+  const mine=()=>({...cur});
+  const load=o=>{ if(!o||typeof o!=='object'||Array.isArray(o)) return false; const keep=cur;
+    cur={...cur}; for(const k of Object.keys(o)) if(k in DEF) cur[k]=o[k];
+    try{ localStorage.setItem('clo-settings',JSON.stringify(cur)) }catch(e){ cur=keep; return false }
+    const b=document.body; if(b) b.dataset.board=get('board')==='maple'?'':get('board');
+    theme(); classes(); dispatchEvent(new Event('settings-change')); return true };
+  return {DEF,get,set,all:()=>({...DEF,...cur}),mine,load};
 })();
 
 /* ---------- Progress store (localStorage, with export/import) ---------- */
@@ -49,7 +57,9 @@ window.Store=(()=>{
   const CACHES=['pgn-evals','bc-evals','adrill-verify'];
   const write=(k,s)=>localStorage.setItem(PRE+k,s);
   function freeCaches(){ let n=0;
-    for(const k of CACHES) if(localStorage.getItem(PRE+k)!=null){ try{ localStorage.removeItem(PRE+k); n++ }catch(e){} }
+    /* every step in try: where storage itself throws (blocked cookies, storage switched off) this ran outside one and the
+       page stopped loading at the first write (deep review, 3 Dec 2026) */
+    for(const k of CACHES){ try{ if(localStorage.getItem(PRE+k)!=null){ localStorage.removeItem(PRE+k); n++ } }catch(e){} }
     try{ if(window.AGames&&AGames.trim&&AGames.trim()) n++ }catch(e){}
     return n }
   function room(w,what){
@@ -80,12 +90,27 @@ window.Store=(()=>{
   const clearCaches=()=>{ const n=freeCaches(); tell(); return n };
   const del=k=>{ try{ localStorage.removeItem(PRE+k) }catch(e){} };
   const keys=()=>{ const out=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.startsWith(PRE)) out.push(k.slice(PRE.length)) } }catch(e){} return out };
-  const exportAll=()=>{ const o={_app:'chess-lab-open',_v:1,_t:new Date().toISOString()}; for(const k of keys()) o[k]=get(k); return o };
+  const exportAll=()=>{ const o={_app:'chess-lab-open',_v:1,_t:new Date().toISOString()}; if(window.Settings&&Settings.mine) o._settings=Settings.mine(); for(const k of keys()) o[k]=get(k); return o };
   /* put that says whether it worked (false when this browser's storage is full) */
   const tryPut=(k,v)=>{ try{ localStorage.setItem(PRE+k,JSON.stringify(v)); tell(); return true }catch(e){ return false } };
   /* an export's keys written back: {n written, failed: keys that could not be (storage full)}; 26 Nov 2026, roadmap #268 */
+  /* Deep review, 3 Dec 2026: progress goes in before the analysis caches (written first, a large pgn-evals could leave no
+     room for tactics-progress), a key that can't be written frees the caches and is tried once more, and a key whose
+     value has the wrong shape (a hand-edited or foreign file: adrills as {} broke five tabs) is left out and named in
+     `skipped`; what is here already for that key is kept. */
+  const SHAPE={adrills:'a',abc:'a','adrill-sets':'a','reps-index':'a',ohidden:'a','tac-history':'a','players-index':'a','play-games':'a',
+    'pgn-not-me':'a','pgn-me':'a','gtm-own':'a','eg-custom':'a','watch-applied':'a',
+    'tactics-progress':'o','adrills-progress':'o','endgame-progress':'o','bc-progress':'o',oas:'o','calc-progress':'o','pgn-sys':'o',
+    orecent:'o',olist:'o','blind-progress':'o',olevels:'o','gtm-results':'o','blind-rating':'o'};
+  const shapeOk=(k,v)=>{ const t=SHAPE[k]; if(!t||v==null) return true; return t==='a'?Array.isArray(v):typeof v==='object'&&!Array.isArray(v) };
   const restore=o=>{ if(!o||o._app!=='chess-lab-open') throw new Error('Not a Think Ahead export.');
-    let n=0; const failed=[]; for(const k in o){ if(k[0]==='_') continue; if(tryPut(k,o[k])) n++; else failed.push(k) } migrate(); return {n,failed} };   /* an old export can hold a pack's keys */
+    let n=0; const failed=[], skipped=[];
+    const ks=Object.keys(o).filter(k=>k[0]!=='_'), order=[...ks.filter(k=>!CACHES.includes(k)),...ks.filter(k=>CACHES.includes(k))];
+    for(const k of order){
+      if(!shapeOk(k,o[k])){ skipped.push(k); continue }
+      if(tryPut(k,o[k])||!CACHES.includes(k)&&freeCaches()&&tryPut(k,o[k])) n++; else failed.push(k) }
+    if(o._settings&&window.Settings&&Settings.load){ if(Settings.load(o._settings)) n++; else if(typeof o._settings==='object') failed.push('settings') }
+    migrate(); return {n,failed,skipped} };   /* an old export can hold a pack's keys */
   const importAll=o=>restore(o).n;
   /* what an export holds, in a few words ("640 puzzles, 3 drills"), for the restore question */
   const describe=b=>{ const n=k=>Object.keys((b&&b[k])||{}).length, puz=n('tactics-progress')+n('calc-progress')+n('blind-progress'), dr=((b&&b.adrills)||[]).length,
@@ -149,30 +174,42 @@ function accEvals(evs,analysis){
   return out;
 }
 const MARK={inaccuracy:'inacc',mistake:'mist',blunder:'blun'};
+/* Lichess's server analysis judges a move only where its engine wanted another one: those plies carry best / variation /
+   judgment. Where a game has that analysis (and no Stockfish ef of ours), a ply without them is the move Lichess's engine
+   would have played, so it gets no mark, as on Lichess (deep review, 3 Dec 2026: 7 of the fixture games' own best moves
+   were marked ?! or ?). Returns null when the analysis judges nothing (evals from a PGN file). */
+function lichessBest(analysis){
+  const j=a=>!!(a&&(a.best||a.variation||a.judgment));
+  if(!Array.isArray(analysis)||!analysis.some(j)) return null;
+  return i=>!!analysis[i]&&!j(analysis[i]) }
 function gameMarks(evs,analysis,ef){
-  const E=accEvals(evs,analysis);
-  return E.slice(1).map((e,i)=>MARK[Accuracy.advice(E[i],e,i%2===0,!!ef&&ef[i]==='1')]||'');
+  const E=accEvals(evs,analysis), lb=ef?null:lichessBest(analysis);
+  return E.slice(1).map((e,i)=>MARK[Accuracy.advice(E[i],e,i%2===0,ef?ef[i]==='1':!!lb&&lb(i))]||'');
 }
 /* When a reviewed item comes back (Drills, Endgames, Blunder check: solved 3, 7, then 21 days later; a miss the next day),
    in words for the result strip (26 Nov 2026, roadmap #258: say what was recorded and when it comes back).
    okN: how many solves in a row, counting this one. */
+/* okN after this attempt (deep review, 3 Dec 2026): a solve moves the 3/7/21-day streak on only when the item was due (or
+   new, or last missed); solving it again before then keeps its step (solving one drill three times in a row sent it
+   21 days away within a minute). A miss starts it again. prev: the stored record before this attempt. */
+const nextOkN=(prev,ok,now=Date.now())=>{ if(!ok) return 0; if(!prev||!prev.ok) return 1;
+  const n=Math.max(1,prev.okN||1), due=now-(prev.t||0)>=[3,7,21][Math.min(2,n-1)]*864e5; return due?n+1:n };
+window.nextOkN=nextOkN;
 const backWhen=(ok,okN)=>ok?`back in ${[3,7,21][Math.min(2,Math.max(1,okN||1)-1)]} days`:'back tomorrow';
 const cpPawns=cp=>Math.abs(cp)>=9900?(cp>0?99:-99):cp/100;
 const fmtEval=p=>p==null?'':(p>0?'+':'')+p.toFixed(1);
 
 /* ---------- One Stockfish worker for the whole app (shared/engine.js) ---------- */
-/* The lite WebAssembly build is served with this site (sf/); unpkg and cdnjs are fallbacks
-   for environments that serve the page without its files. Inside the iPhone and iPad app only the bundled copy is used:
-   an app must not download code (App Review 2.5.2), and the app always has its files (22 Nov 2026). */
+/* The lite WebAssembly build is served with this site (sf/), and it is the only one. Since the deep review (3 Dec 2026)
+   nothing is loaded from unpkg or cdnjs: the unpkg entry only repeated the local .wasm, and the cdnjs Stockfish 10 (for
+   a browser without WebAssembly, such as Safari in Lockdown Mode) was outside code with no integrity check; his call was
+   to drop it, so such a browser gets the engine's plain "couldn't start" state. The app has always used only this build
+   (App Review 2.5.2: an app must not download code). */
 window.SharedEngine=(()=>{
   const HERE=(p=>{ try{ return new URL(p,location.href).href }catch(e){ return p } });
-  const SF='https://unpkg.com/stockfish@18.0.8/bin/';
-  const cap=window.Capacitor, inApp=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform());
   const all=[
-    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),12000],
-    ['Stockfish 18 lite (unpkg)',SF+'stockfish-18-lite-single.js',HERE('sf/stockfish-18-lite-single.wasm'),12000],
-    ['Stockfish 10','https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js',null,30000]];
-  const use=inApp?all.slice(0,1):all;
+    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),12000]];
+  const use=all;
   const e=EngineKit.create(use); e.sources=use.map(x=>x[0]); return e;
 })();
 

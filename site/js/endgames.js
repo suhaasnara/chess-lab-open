@@ -147,7 +147,7 @@ function finish(ok,head,rest){
   const p=prog(), e=p[z.id]||{tries:0,okN:0};
   /* one result per attempt, set by the first finish (27 Nov 2026, roadmap #281): Take back after a clean solve used to
      turn it into a miss; a miss starts the 3/7/21-day streak again (okN 0), as in Drills and Blunder check */
-  if(!S.counted){ e.tries++; e.t=Date.now(); e.ok=ok&&!S.assisted; e.okN=e.ok?(e.okN||0)+1:0; p[z.id]=e; Store.put('endgame-progress',p) }
+  if(!S.counted){ const prev=p[z.id]?{...p[z.id]}:null; e.tries++; e.ok=ok&&!S.assisted; e.okN=nextOkN(prev,e.ok); e.t=Date.now(); p[z.id]=e; Store.put('endgame-progress',p) }
   S.counted=true;
   const tone=ok?(S.assisted?'warn':'good'):'bad';
   /* what was recorded and when it comes back (26 Nov 2026, roadmap #258) */
@@ -178,7 +178,7 @@ async function userMove(from,to,promo){
     board.flash([m.to],'bad');
     const why=z.goal==='win'?'That lets the win slip.':'That loses.';
     S.busy=false; S.phase='mistake';
-    if(!S.counted){ const p=prog(), e=p[z.id]||{tries:0,okN:0}; e.tries++; e.t=Date.now(); e.ok=false; e.okN=0; p[z.id]=e; Store.put('endgame-progress',p); S.counted=true; renderList(); if(H) H.changed() }
+    missNow();
     status('bad',why,(bestSan?` ${bestSan} was the move.`:'')+' Take it back and try again, or start over. (Counted as a miss: back tomorrow.)');
     endbar.show('bad',why+(bestSan?' '+bestSan+' was the move.':''),'Take back');
     endbar.onNext=()=>{ endbar.onNext=()=>next(); takeBack() };
@@ -210,10 +210,15 @@ function takeBack(){
   S.hist=keep; S.g=g; S.sol=null; S.moves=keep.filter(h=>h.gr).length; S.assisted=true; S.phase='play'; endbar.hide(); endbar.onNext=()=>next();
   board.set(S.g,{last:null,locked:false}); renderMoves(); status('warn','Taken back.','Find a better move (this attempt no longer counts as solved).'); buttons();
 }
+/* this attempt is a miss, recorded now (a move that throws the result away, a Hint, the Solution): deep review, 3 Dec
+   2026, a Hint or the Solution only marked the attempt, so leaving it there recorded nothing and the position never came
+   back tomorrow */
+function missNow(){ const z=S.cur; if(!z||S.counted) return;
+  const p=prog(), e=p[z.id]||{tries:0,okN:0}; e.tries++; e.t=Date.now(); e.ok=false; e.okN=0; p[z.id]=e; Store.put('endgame-progress',p); S.counted=true; renderList(); if(H) H.changed() }
 async function hint(){
   if(!S.cur||S.phase!=='play'||S.busy) return; S.busy=true; buttons();
   const z=S.cur, att=S.att; const u=await hintMove(S.g.fen()); if(S.cur!==z||S.att!==att) return; S.busy=false; buttons(); if(!u) return;
-  S.assisted=true; board.setHint(u.slice(0,2)); $('eg-tip').hidden=false; $('eg-tip').textContent='Hint: move the highlighted piece (this attempt no longer counts as solved).';
+  S.assisted=true; missNow(); board.setHint(u.slice(0,2)); $('eg-tip').hidden=false; $('eg-tip').textContent='Hint: move the highlighted piece (this attempt no longer counts as solved).';
 }
 /* The tablebase's main line, stepped through with ← → */
 async function solution(){
@@ -227,7 +232,7 @@ async function solution(){
   $('eg-moves').innerHTML='<span class="label">Best play (tablebase)</span><br>'+sans.map((s,i)=>{ const ply=i+(white?0:1); const no=Math.floor(ply/2)+1;
     return `<button type="button" class="vmv" data-at="${i+1}">${ply%2===0?no+'.':(i===0?no+'…':'')}${esc(s)}</button>` }).join(' ');
   markSol();
-  if(S.phase==='play'){ S.phase='done'; status('warn','Solution shown.','Retry the position whenever you like.') }
+  if(S.phase==='play'){ missNow(); S.phase='done'; status('warn','Solution shown.','Counted as a miss: back tomorrow. Retry the position whenever you like.') }
 }
 function showSol(){ if(!S.sol) return; S.view=Math.max(0,Math.min(S.sol.length,S.view));
   const g=new Chess(S.cur.fen); let last=null; for(let i=0;i<S.view;i++){ const m=g.move(U(S.sol[i])); if(m) last={from:m.from,to:m.to} }

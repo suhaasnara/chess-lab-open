@@ -61,11 +61,11 @@ function toMove(){ const d=S.cur; S.phase='move'; board.set(new Chess(d.fen),{la
   say('','Step 2: your move.',`Deal with the threat${d.threat?` (${esc(d.threat)})`:''}.`) }
 function finish(){
   const d=S.cur, ok=!!(S.okThreat&&S.okMove), p=res(), r=p[d.id]||{n:0};
-  S.phase='done'; p[d.id]={n:(r.n||0)+1,ok,okN:ok?(r.okN||0)+1:0,t:Date.now()}; Store.put('bc-progress',p);
+  S.phase='done'; const okN=nextOkN(p[d.id]||null,ok); p[d.id]={n:(r.n||0)+1,ok,okN,t:Date.now()}; Store.put('bc-progress',p);
   $('bc-show').hidden=true;
   $('bc-reveal').innerHTML=`<div class="card"><div class="label">In the game</div><p>You played <b class="mono">${esc(no(d))}${esc(d.played)}??</b> (Win% ${esc(d.w0)}% → ${esc(d.w1)}%)${d.reply?`, and ${esc(first(d))} answered <b class="mono">${esc(d.reply)}</b>`:''}.
     ${d.ignored?'That was exactly the threat.':`The threat was <b class="mono">${esc(d.threat)}</b> (worth about ${esc(d.gain)} pawns to them).`} Stockfish’s move: <b class="mono">${esc(d.best)}</b>.</p>
-    <p class="note">${ok?'Both steps right: back in '+REVIEW[Math.min(REVIEW.length-1,(r.okN||0))]+' days.':'Back tomorrow.'}</p></div>`;
+    <p class="note">${ok?'Both steps right: back in '+REVIEW[Math.min(REVIEW.length-1,okN-1)]+' days.':'Back tomorrow.'}</p></div>`;
   render();
 }
 function move(f,t,p){

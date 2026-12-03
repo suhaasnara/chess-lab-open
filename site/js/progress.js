@@ -139,11 +139,14 @@ function init(){
       if(window.Native&&Native.app) return Native.restore(b);
       const empty=!Store.keys().some(k=>!['today','watch-applied'].includes(k)), d=b._t?new Date(b._t):null;
       const q=`Import this progress file${d&&!isNaN(d)?` from ${d.toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})}`:''}? It holds ${Store.describe(b)}.`+
-        (empty?'':`\n\nOn this device now: ${Store.describe(Store.exportAll())}. A copy of it is downloaded first, and the import replaces it.`);
+        (empty?'':`\n\nOn this device now: ${Store.describe(Store.exportAll())}. A copy of it is downloaded first. Then each kind of progress the file holds (puzzles, drills, openings, settings…) replaces this device’s copy; anything the file doesn’t hold stays.`);
       if(!confirm(q)){ $('p-note').textContent='Nothing was imported.'; return }
-      if(!empty) download('think-ahead-progress-before-import-'+localDay()+'.json',JSON.stringify(Store.exportAll(),null,1));
+      /* the copy of what is here is only a download: the import waits until you say it saved (3 Dec 2026, deep review) */
+      if(!empty){ const name='think-ahead-progress-before-import-'+localDay()+'.json';
+        download(name,JSON.stringify(Store.exportAll(),null,1));
+        if(!confirm(`A copy of your progress now was downloaded as ${name}. Check that it is in your downloads, then press OK to import.`)){ $('p-note').textContent=`Nothing was imported. The copy of your progress is ${name} in your downloads.`; return } }
       const r=Store.restore(b);
-      $('p-note').textContent=`Imported ${r.n} entries.`+(r.failed.length?` ${r.failed.length} could not be written (this browser’s storage is full): ${r.failed.join(', ')}.`:'')+(empty?'':' Your progress from before is in your downloads.');
+      $('p-note').textContent=`Imported ${r.n} entries.`+(r.failed.length?` ${r.failed.length} could not be written (this browser’s storage is full): ${r.failed.join(', ')}.`:'')+(r.skipped&&r.skipped.length?` ${r.skipped.length} left out because the file’s copy is not in the expected form: ${r.skipped.join(', ')}.`:'')+(empty?'':' Your progress from before is in your downloads.');
       render(); if(window.DrillsTab) DrillsTab.refresh(); if(window.BlunderCheckTab) BlunderCheckTab.refresh() })
       .catch(err=>{ $('p-note').textContent=String(err.message||err) });
     e.target.value='';

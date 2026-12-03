@@ -75,7 +75,7 @@ window.Board=(()=>{
     el.addEventListener('pointerup',e=>{
       if(!drag) return; const d=drag; drag=null; d.ghost.remove(); dragOver(el,null); const st=getState();
       if(d.moved){
-        const over=document.elementFromPoint(e.clientX,e.clientY); const q=over&&over.closest&&over.closest('.sq'); const to=q&&q.dataset.sq;
+        const over=document.elementFromPoint(e.clientX,e.clientY); const q=over&&over.closest&&over.closest('.sq'); const to=q&&el.contains(q)&&q.dataset.sq;   /* this board's square only */
         const pr=to?promoOf(st.g,d.from,to):null;
         /* Redraw before handing the move over: it clears the lifted piece's fade and the selection, which a page that
            turns the move down (Openings: "loses about 0.6 pawns, try again") would otherwise leave on the board. */
