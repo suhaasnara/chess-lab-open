@@ -172,6 +172,12 @@ function gameMarks(evs,analysis,ef){
 /* When a reviewed item comes back (Drills, Endgames, Blunder check: solved 3, 7, then 21 days later; a miss the next day),
    in words for the result strip (26 Nov 2026, roadmap #258: say what was recorded and when it comes back).
    okN: how many solves in a row, counting this one. */
+/* okN after this attempt (deep review, 3 Dec 2026): a solve moves the 3/7/21-day streak on only when the item was due (or
+   new, or last missed); solving it again before then keeps its step (solving one drill three times in a row sent it
+   21 days away within a minute). A miss starts it again. prev: the stored record before this attempt. */
+const nextOkN=(prev,ok,now=Date.now())=>{ if(!ok) return 0; if(!prev||!prev.ok) return 1;
+  const n=Math.max(1,prev.okN||1), due=now-(prev.t||0)>=[3,7,21][Math.min(2,n-1)]*864e5; return due?n+1:n };
+window.nextOkN=nextOkN;
 const backWhen=(ok,okN)=>ok?`back in ${[3,7,21][Math.min(2,Math.max(1,okN||1)-1)]} days`:'back tomorrow';
 const cpPawns=cp=>Math.abs(cp)>=9900?(cp>0?99:-99):cp/100;
 const fmtEval=p=>p==null?'':(p>0?'+':'')+p.toFixed(1);

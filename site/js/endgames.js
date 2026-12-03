@@ -147,7 +147,7 @@ function finish(ok,head,rest){
   const p=prog(), e=p[z.id]||{tries:0,okN:0};
   /* one result per attempt, set by the first finish (27 Nov 2026, roadmap #281): Take back after a clean solve used to
      turn it into a miss; a miss starts the 3/7/21-day streak again (okN 0), as in Drills and Blunder check */
-  if(!S.counted){ e.tries++; e.t=Date.now(); e.ok=ok&&!S.assisted; e.okN=e.ok?(e.okN||0)+1:0; p[z.id]=e; Store.put('endgame-progress',p) }
+  if(!S.counted){ const prev=p[z.id]?{...p[z.id]}:null; e.tries++; e.ok=ok&&!S.assisted; e.okN=nextOkN(prev,e.ok); e.t=Date.now(); p[z.id]=e; Store.put('endgame-progress',p) }
   S.counted=true;
   const tone=ok?(S.assisted?'warn':'good'):'bad';
   /* what was recorded and when it comes back (26 Nov 2026, roadmap #258) */

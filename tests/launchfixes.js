@@ -56,6 +56,8 @@ module.exports=async H=>{
     assert(p().ok===true&&p().okN===1&&p().tries===1,'a clean solve: solved, streak 1');
     E.state.hist=[{u:'a1a2',gr:'best',fen:z.fen}]; E.takeBack(); E.finish(true,'Checkmate ✓');
     assert(p().ok===true&&p().okN===1&&p().tries===1,'Take back after it, then solve again: still the clean solve (it used to become a miss)');
+    /* the next attempt once it is due (3 days on); solved again before then it keeps streak 1 (deep review, 3 Dec 2026: t158) */
+    { const all=w.Store.get('endgame-progress'); all[z.id].t-=3*864e5; w.Store.put('endgame-progress',all) }
     E.load(z); E.finish(true,'Checkmate ✓'); assert(p().okN===2,'the next attempt solved: streak 2');
     E.load(z); E.finish(false,'You were mated.');
     assert(p().ok===false&&p().okN===0&&p().tries===3,'a missed attempt: a miss, and the 3/7/21-day streak starts again');

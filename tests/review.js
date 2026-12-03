@@ -107,4 +107,19 @@ module.exports=async H=>{
     const src=require('fs').readFileSync(require('path').join(__dirname,'../site/js/today.js'),'utf8');
     assert(/d\.setDate\(d\.getDate\(\)-1\)/.test(src)&&!/dayKey\(Date\.now\(\)-DAY\)/.test(src),'yesterday is a day back by the date, never 24 hours back');
   }
+
+  section('t158: solving a drill, endgame or blunder check again before it is due keeps its 3/7/21-day step');
+  {
+    const {w}=await makePage();
+    assert(w.nextOkN(null,true)===1&&w.nextOkN({ok:false,okN:0,t:Date.now()},true)===1&&w.nextOkN({ok:true,okN:2,t:Date.now()},false)===0,'new or after a miss: 1; a miss: 0');
+    assert(w.nextOkN({ok:true,okN:1,t:Date.now()-1000},true)===1&&w.nextOkN({ok:true,okN:1,t:Date.now()-3*864e5},true)===2&&w.nextOkN({ok:true,okN:3,t:Date.now()-22*864e5},true)===4,'a solve before it is due keeps the step; once due it moves on');
+    const fen='r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    w.Store.put('adrills',[{id:'a12345678',fen,playedUci:'a2a3',best:'f1b5',v:1,opp:'x',date:'2026',color:'w',played:'a3',before:0.3,drop:0.2,site:'lichess'}]);
+    const D=w.DrillsTab; const seen=[];
+    for(let i=0;i<3;i++){ D.load(w.Store.get('adrills')[0]); await D.userMove('f1','b5'); seen.push((w.Store.get('adrills-progress')||{}).a12345678.okN) }
+    assert(seen.join()==='1,1,1','a drill solved three times in a minute stays at "back in 3 days" ('+seen.join()+'; it went 1,2,3: 21 days)');
+    const src=f=>require('fs').readFileSync(require('path').join(__dirname,'../site/js/'+f),'utf8');
+    assert(/nextOkN\(prev,e\.ok\)/.test(src('endgames.js'))&&/nextOkN\(p\[d\.id\]\|\|null,ok\)/.test(src('blundercheck.js')),'Endgames and Blunder check use the same rule');
+  }
+
 };

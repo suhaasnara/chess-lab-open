@@ -25,7 +25,7 @@ const isDue=(d,p)=>!isPunish(d)&&!!window.Due&&Due.spaced(p[d.id],Date.now());
 const prog=()=>Store.get('adrills-progress')||{};
 /* the attempt's result, once: the first call decides it (a solve, or a miss that sends the drill back tomorrow) */
 function saveResult(id,ok){
-  if(!S.counted){ S.counted=true; const p=prog(); const e=p[id]||{tries:0}; e.tries=(e.tries||0)+1; e.ok=!!ok; e.okN=ok?(e.okN||0)+1:0; e.t=Date.now(); p[id]=e; Store.put('adrills-progress',p) }
+  if(!S.counted){ S.counted=true; const p=prog(); const prev=p[id]?{...p[id]}:null, e=p[id]||{tries:0}; e.tries=(e.tries||0)+1; e.ok=!!ok; e.okN=nextOkN(prev,ok); e.t=Date.now(); p[id]=e; Store.put('adrills-progress',p) }
   renderL(); if(H) H.changed() }
 
 function shown(){ const p=prog(), q=S.q.trim().toLowerCase();
