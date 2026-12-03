@@ -451,6 +451,12 @@ body.no-coords .coord{display:none}body.no-last .sq.last{background:none}body.no
 .gvmoves .gmv{font-weight:500;color:var(--ink)}.gvmoves .gmv.gvme{font-weight:700;color:var(--head)}
 .gvmoves .gmv.inacc{color:var(--warn)}.gvmoves .gmv.miss{color:var(--bad)}
 .gvmoves .gmv.gvfocus{outline:2px solid var(--brass);outline-offset:1px}
+/* the engine's line on a marked move (3 Dec 2026): notation in the status box, each move a button onto the board */
+.gvline{display:block;margin-top:6px;line-height:1.9}
+.gvline .gvno{color:var(--muted);font-size:.85rem;margin-right:1px}
+.gvline .gvlm{font:inherit;font-weight:600;color:var(--head);background:none;border:0;padding:1px 4px;border-radius:3px;cursor:pointer}
+.gvline .gvlm:hover{background:var(--band)}.gvline .gvlm.cur{background:var(--navy);color:var(--on-navy)}
+.gvline .gveval{margin-left:4px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .gvmoves .gmv.cur,.gvmoves .gmv.cur.inacc,.gvmoves .gmv.cur.miss{color:var(--on-navy)}
 .gvgraph svg{cursor:pointer}
 .gvempty{max-width:640px}.gvempty h2{font-size:1.25rem;margin:0 0 6px}

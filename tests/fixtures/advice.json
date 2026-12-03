@@ -1,0 +1,2159 @@
+{
+ "about": "Parity cases for site/shared/advice.js (the \"computer analysis\" annotation, 3 Dec 2026). cases: input = the arguments of Advice.annotate (fen before the move; played and pv in UCI; judgement from Accuracy.advice; sequence from Accuracy.mateSequence; eval = the line’s eval from White’s side, a number or {cp} in centipawns, or {mate: n}, + White mates), expect = the exact output, null when there is no annotation. evalText: [eval, text]. parse: [comment, {judgement, sequence, best} or null]. recognise: [comment, first move of the side line, true or false]. mateSequence: [eval before, eval after, mover is White, \"created\" | \"lost\" | \"\"]. Positions are made up or book openings.",
+ "built": "tools/build_advice_fixture.js",
+ "form": "19. Be2?! { Inaccuracy. Bc4 was best. } (19. Bc4 Rfd8 20. d5 Bf8 { +0.6 })",
+ "minPlies": 4,
+ "maxPlies": 12,
+ "cases": [
+  {
+   "name": "White inaccuracy: a quiet line stops at 4 plies",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6",
+     "e1g1",
+     "a7a6"
+    ],
+    "eval": 34
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6 { +0.3 })"
+   }
+  },
+  {
+   "name": "White mistake",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "f3g5",
+    "judgement": "mistake",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6",
+     "e1g1",
+     "a7a6"
+    ],
+    "eval": {
+     "cp": 34
+    }
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Mistake. c3 was best.",
+    "san": "Ng5",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. Ng5? { Mistake. c3 was best. } (4. c3 Nf6 5. d3 d6 { +0.3 })"
+   }
+  },
+  {
+   "name": "White blunder",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "c4f7",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6",
+     "e1g1",
+     "a7a6"
+    ],
+    "eval": 28
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. c3 was best.",
+    "san": "Bxf7+",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. Bxf7+?? { Blunder. c3 was best. } (4. c3 Nf6 5. d3 d6 { +0.3 })"
+   }
+  },
+  {
+   "name": "Black inaccuracy: the line is numbered 3...",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "h7h6",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 25
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. Bc5 was best.",
+    "san": "h6",
+    "best": "Bc5",
+    "lineUci": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "Bc5",
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... h6?! { Inaccuracy. Bc5 was best. } (3... Bc5 4. c3 Nf6 5. d3 { +0.3 })"
+   }
+  },
+  {
+   "name": "Black mistake",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "f7f6",
+    "judgement": "mistake",
+    "sequence": "",
+    "pv": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 25
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Mistake. Bc5 was best.",
+    "san": "f6",
+    "best": "Bc5",
+    "lineUci": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "Bc5",
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... f6? { Mistake. Bc5 was best. } (3... Bc5 4. c3 Nf6 5. d3 { +0.3 })"
+   }
+  },
+  {
+   "name": "Black blunder, Black is better: the eval is negative",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "d8h4",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "g8f6",
+     "d2d3",
+     "f8c5",
+     "c2c3",
+     "d7d6"
+    ],
+    "eval": -130
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. Nf6 was best.",
+    "san": "Qh4",
+    "best": "Nf6",
+    "lineUci": [
+     "g8f6",
+     "d2d3",
+     "f8c5",
+     "c2c3"
+    ],
+    "lineSan": [
+     "Nf6",
+     "d3",
+     "Bc5",
+     "c3"
+    ],
+    "evalText": "-1.3",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... Qh4?? { Blunder. Nf6 was best. } (3... Nf6 4. d3 Bc5 5. c3 { -1.3 })"
+   }
+  },
+  {
+   "name": "a pv of exactly 4 plies",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6 { +0.3 })"
+   }
+  },
+  {
+   "name": "a pv shorter than 4: 2 plies",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 { +0.3 })"
+   }
+  },
+  {
+   "name": "a pv of 1 ply",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3"
+    ],
+    "lineSan": [
+     "c3"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 { +0.3 })"
+   }
+  },
+  {
+   "name": "extended through captures: 4 quiet plies, 4 captures, then a quiet move ends it (8)",
+   "input": {
+    "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+    "played": "c4c5",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e2e3",
+     "e8g8",
+     "g1f3",
+     "h7h6",
+     "g5f6",
+     "e7f6",
+     "c4d5",
+     "e6d5",
+     "f1d3",
+     "c7c6"
+    ],
+    "eval": 41
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. e3 was best.",
+    "san": "c5",
+    "best": "e3",
+    "lineUci": [
+     "e2e3",
+     "e8g8",
+     "g1f3",
+     "h7h6",
+     "g5f6",
+     "e7f6",
+     "c4d5",
+     "e6d5"
+    ],
+    "lineSan": [
+     "e3",
+     "O-O",
+     "Nf3",
+     "h6",
+     "Bxf6",
+     "Bxf6",
+     "cxd5",
+     "exd5"
+    ],
+    "evalText": "+0.4",
+    "moveNumber": 5,
+    "white": true,
+    "pgn": "5. c5?! { Inaccuracy. e3 was best. } (5. e3 O-O 6. Nf3 h6 7. Bxf6 Bxf6 8. cxd5 exd5 { +0.4 })"
+   }
+  },
+  {
+   "name": "captures and checks inside the first 4, then a capture with check and the recapture (6)",
+   "input": {
+    "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2BPP3/2P2N2/PP3PPP/RNBQK2R b KQkq d3 0 5",
+    "played": "c5b6",
+    "judgement": "mistake",
+    "sequence": "",
+    "pv": [
+     "e5d4",
+     "c3d4",
+     "c5b4",
+     "c1d2",
+     "b4d2",
+     "b1d2",
+     "d7d5",
+     "e4d5",
+     "f6d5",
+     "e1g1"
+    ],
+    "eval": 10
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Mistake. exd4 was best.",
+    "san": "Bb6",
+    "best": "exd4",
+    "lineUci": [
+     "e5d4",
+     "c3d4",
+     "c5b4",
+     "c1d2",
+     "b4d2",
+     "b1d2"
+    ],
+    "lineSan": [
+     "exd4",
+     "cxd4",
+     "Bb4+",
+     "Bd2",
+     "Bxd2+",
+     "Nbxd2"
+    ],
+    "evalText": "+0.1",
+    "moveNumber": 5,
+    "white": false,
+    "pgn": "5... Bb6? { Mistake. exd4 was best. } (5... exd4 6. cxd4 Bb4+ 7. Bd2 Bxd2+ 8. Nbxd2 { +0.1 })"
+   }
+  },
+  {
+   "name": "a quiet check and a quiet answer to it extend the line (6)",
+   "input": {
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/3Q2K1 w - - 0 30",
+    "played": "d1d2",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "h2h3",
+     "h7h6",
+     "g1h2",
+     "g8h7",
+     "d1d3",
+     "g7g6",
+     "d3d4",
+     "h7g8"
+    ],
+    "eval": 910
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. h3 was best.",
+    "san": "Qd2",
+    "best": "h3",
+    "lineUci": [
+     "h2h3",
+     "h7h6",
+     "g1h2",
+     "g8h7",
+     "d1d3",
+     "g7g6"
+    ],
+    "lineSan": [
+     "h3",
+     "h6",
+     "Kh2",
+     "Kh7",
+     "Qd3+",
+     "g6"
+    ],
+    "evalText": "+9.1",
+    "moveNumber": 30,
+    "white": true,
+    "pgn": "30. Qd2?! { Inaccuracy. h3 was best. } (30. h3 h6 31. Kh2 Kh7 32. Qd3+ g6 { +9.1 })"
+   }
+  },
+  {
+   "name": "the 12-ply cap: a perpetual check of 16 plies",
+   "input": {
+    "fen": "4Q3/6pk/7p/8/8/8/qr3PPP/6K1 w - - 0 40",
+    "played": "e8e5",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7"
+    ],
+    "eval": 0
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. Qe4+ was best.",
+    "san": "Qe5",
+    "best": "Qe4+",
+    "lineUci": [
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7"
+    ],
+    "lineSan": [
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7",
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7",
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7"
+    ],
+    "evalText": "0.0",
+    "moveNumber": 40,
+    "white": true,
+    "pgn": "40. Qe5?? { Blunder. Qe4+ was best. } (40. Qe4+ Kg8 41. Qe8+ Kh7 42. Qe4+ Kg8 43. Qe8+ Kh7 44. Qe4+ Kg8 45. Qe8+ Kh7 { 0.0 })"
+   }
+  },
+  {
+   "name": "a pv of exactly 12 forcing plies",
+   "input": {
+    "fen": "4Q3/6pk/7p/8/8/8/qr3PPP/6K1 w - - 0 40",
+    "played": "e8e5",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7"
+    ],
+    "eval": 0
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. Qe4+ was best.",
+    "san": "Qe5",
+    "best": "Qe4+",
+    "lineUci": [
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7",
+     "e8e4",
+     "h7g8",
+     "e4e8",
+     "g8h7"
+    ],
+    "lineSan": [
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7",
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7",
+     "Qe4+",
+     "Kg8",
+     "Qe8+",
+     "Kh7"
+    ],
+    "evalText": "0.0",
+    "moveNumber": 40,
+    "white": true,
+    "pgn": "40. Qe5?? { Blunder. Qe4+ was best. } (40. Qe4+ Kg8 41. Qe8+ Kh7 42. Qe4+ Kg8 43. Qe8+ Kh7 44. Qe4+ Kg8 45. Qe8+ Kh7 { 0.0 })"
+   }
+  },
+  {
+   "name": "en passant counts as a capture (6)",
+   "input": {
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "played": "a2a3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e2e4",
+     "a7a6",
+     "e4e5",
+     "d7d5",
+     "e5d6",
+     "d8d6",
+     "g1f3",
+     "b8c6"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. e4 was best.",
+    "san": "a3",
+    "best": "e4",
+    "lineUci": [
+     "e2e4",
+     "a7a6",
+     "e4e5",
+     "d7d5",
+     "e5d6",
+     "d8d6"
+    ],
+    "lineSan": [
+     "e4",
+     "a6",
+     "e5",
+     "d5",
+     "exd6",
+     "Qxd6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 1,
+    "white": true,
+    "pgn": "1. a3?! { Inaccuracy. e4 was best. } (1. e4 a6 2. e5 d5 3. exd6 Qxd6 { +0.3 })"
+   }
+  },
+  {
+   "name": "a promotion with check, the king steps out, then a quiet move ends it (6)",
+   "input": {
+    "fen": "8/8/8/P7/8/5k2/8/K7 w - - 0 60",
+    "played": "a1b2",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4d5",
+     "a7a8q",
+     "d5d6",
+     "a1b2"
+    ],
+    "eval": 880
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. a6 was best.",
+    "san": "Kb2",
+    "best": "a6",
+    "lineUci": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4d5",
+     "a7a8q",
+     "d5d6"
+    ],
+    "lineSan": [
+     "a6",
+     "Ke4",
+     "a7",
+     "Kd5",
+     "a8=Q+",
+     "Kd6"
+    ],
+    "evalText": "+8.8",
+    "moveNumber": 60,
+    "white": true,
+    "pgn": "60. Kb2?? { Blunder. a6 was best. } (60. a6 Ke4 61. a7 Kd5 62. a8=Q+ Kd6 { +8.8 })"
+   }
+  },
+  {
+   "name": "a promotion without check extends the line by itself (5)",
+   "input": {
+    "fen": "8/8/8/P7/8/5k2/8/K7 w - - 0 60",
+    "played": "a1b2",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4e5",
+     "a7a8q",
+     "e5f5",
+     "a1b2"
+    ],
+    "eval": 880
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. a6 was best.",
+    "san": "Kb2",
+    "best": "a6",
+    "lineUci": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4e5",
+     "a7a8q"
+    ],
+    "lineSan": [
+     "a6",
+     "Ke4",
+     "a7",
+     "Ke5",
+     "a8=Q"
+    ],
+    "evalText": "+8.8",
+    "moveNumber": 60,
+    "white": true,
+    "pgn": "60. Kb2?? { Blunder. a6 was best. } (60. a6 Ke4 61. a7 Ke5 62. a8=Q { +8.8 })"
+   }
+  },
+  {
+   "name": "an underpromotion in the line",
+   "input": {
+    "fen": "8/P7/8/8/8/5k2/8/K7 w - - 0 62",
+    "played": "a1b2",
+    "judgement": "mistake",
+    "sequence": "",
+    "pv": [
+     "a7a8n",
+     "f3e4",
+     "a8b6",
+     "e4d4",
+     "a1b2"
+    ],
+    "eval": 0
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Mistake. a8=N was best.",
+    "san": "Kb2",
+    "best": "a8=N",
+    "lineUci": [
+     "a7a8n",
+     "f3e4",
+     "a8b6",
+     "e4d4"
+    ],
+    "lineSan": [
+     "a8=N",
+     "Ke4",
+     "Nb6",
+     "Kd4"
+    ],
+    "evalText": "0.0",
+    "moveNumber": 62,
+    "white": true,
+    "pgn": "62. Kb2? { Mistake. a8=N was best. } (62. a8=N Ke4 63. Nb6 Kd4 { 0.0 })"
+   }
+  },
+  {
+   "name": "played a8=Q, the engine wanted a8=N: a different move, so annotated",
+   "input": {
+    "fen": "8/P7/8/8/8/5k2/8/K7 w - - 0 62",
+    "played": "a7a8q",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "a7a8n",
+     "f3e4",
+     "a8b6",
+     "e4d4"
+    ],
+    "eval": 120
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. a8=N was best.",
+    "san": "a8=Q+",
+    "best": "a8=N",
+    "lineUci": [
+     "a7a8n",
+     "f3e4",
+     "a8b6",
+     "e4d4"
+    ],
+    "lineSan": [
+     "a8=N",
+     "Ke4",
+     "Nb6",
+     "Kd4"
+    ],
+    "evalText": "+1.2",
+    "moveNumber": 62,
+    "white": true,
+    "pgn": "62. a8=Q+?! { Inaccuracy. a8=N was best. } (62. a8=N Ke4 63. Nb6 Kd4 { +1.2 })"
+   }
+  },
+  {
+   "name": "castling short, both sides",
+   "input": {
+    "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e1g1",
+     "e8g8",
+     "b1c3",
+     "d7d6",
+     "c1g5"
+    ],
+    "eval": 22
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. O-O was best.",
+    "san": "h3",
+    "best": "O-O",
+    "lineUci": [
+     "e1g1",
+     "e8g8",
+     "b1c3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "O-O",
+     "O-O",
+     "Nc3",
+     "d6"
+    ],
+    "evalText": "+0.2",
+    "moveNumber": 5,
+    "white": true,
+    "pgn": "5. h3?! { Inaccuracy. O-O was best. } (5. O-O O-O 6. Nc3 d6 { +0.2 })"
+   }
+  },
+  {
+   "name": "castling long, both sides",
+   "input": {
+    "fen": "r3kbnr/pppqpppp/2n5/3p1b2/3P1B2/2N5/PPPQPPPP/R3KBNR w KQkq - 6 5",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e1c1",
+     "e8c8",
+     "f2f3",
+     "f7f6",
+     "e2e4"
+    ],
+    "eval": 18
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. O-O-O was best.",
+    "san": "h3",
+    "best": "O-O-O",
+    "lineUci": [
+     "e1c1",
+     "e8c8",
+     "f2f3",
+     "f7f6"
+    ],
+    "lineSan": [
+     "O-O-O",
+     "O-O-O",
+     "f3",
+     "f6"
+    ],
+    "evalText": "+0.2",
+    "moveNumber": 5,
+    "white": true,
+    "pgn": "5. h3?! { Inaccuracy. O-O-O was best. } (5. O-O-O O-O-O 6. f3 f6 { +0.2 })"
+   }
+  },
+  {
+   "name": "an illegal move at ply 3 ends the line at 2",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "e1e5",
+     "d7d6"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 { +0.3 })"
+   }
+  },
+  {
+   "name": "an illegal move inside the forcing run ends the line there (5)",
+   "input": {
+    "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5",
+    "played": "c4c5",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e2e3",
+     "e8g8",
+     "g1f3",
+     "h7h6",
+     "g5f6",
+     "a8a1",
+     "c4d5"
+    ],
+    "eval": 41
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. e3 was best.",
+    "san": "c5",
+    "best": "e3",
+    "lineUci": [
+     "e2e3",
+     "e8g8",
+     "g1f3",
+     "h7h6",
+     "g5f6"
+    ],
+    "lineSan": [
+     "e3",
+     "O-O",
+     "Nf3",
+     "h6",
+     "Bxf6"
+    ],
+    "evalText": "+0.4",
+    "moveNumber": 5,
+    "white": true,
+    "pgn": "5. c5?! { Inaccuracy. e3 was best. } (5. e3 O-O 6. Nf3 h6 7. Bxf6 { +0.4 })"
+   }
+  },
+  {
+   "name": "a token that is not a move ends the line",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "(none)",
+     "e1g1"
+    ],
+    "eval": 30
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "+0.3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 { +0.3 })"
+   }
+  },
+  {
+   "name": "castling written king-takes-rook (e1h1) is not a legal UCI move here: the line ends before it",
+   "input": {
+    "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "b1c3",
+     "d7d6",
+     "e1h1",
+     "e8g8"
+    ],
+    "eval": 22
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. Nc3 was best.",
+    "san": "h3",
+    "best": "Nc3",
+    "lineUci": [
+     "b1c3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "Nc3",
+     "d6"
+    ],
+    "evalText": "+0.2",
+    "moveNumber": 5,
+    "white": true,
+    "pgn": "5. h3?! { Inaccuracy. Nc3 was best. } (5. Nc3 d6 { +0.2 })"
+   }
+  },
+  {
+   "name": "a promotion without its letter is not a move: the line ends before it",
+   "input": {
+    "fen": "8/8/8/P7/8/5k2/8/K7 w - - 0 60",
+    "played": "a1b2",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4d5",
+     "a7a8",
+     "d5d6"
+    ],
+    "eval": 880
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. a6 was best.",
+    "san": "Kb2",
+    "best": "a6",
+    "lineUci": [
+     "a5a6",
+     "f3e4",
+     "a6a7",
+     "e4d5"
+    ],
+    "lineSan": [
+     "a6",
+     "Ke4",
+     "a7",
+     "Kd5"
+    ],
+    "evalText": "+8.8",
+    "moveNumber": 60,
+    "white": true,
+    "pgn": "60. Kb2?? { Blunder. a6 was best. } (60. a6 Ke4 61. a7 Kd5 { +8.8 })"
+   }
+  },
+  {
+   "name": "Black allows mate: \"Checkmate is now unavoidable\", with the best move",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+    "played": "g8f6",
+    "judgement": "blunder",
+    "sequence": "created",
+    "pv": [
+     "g7g6",
+     "h5f3",
+     "g8f6",
+     "g1e2",
+     "f8g7"
+    ],
+    "eval": -20
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Checkmate is now unavoidable. g6 was best.",
+    "san": "Nf6",
+    "best": "g6",
+    "lineUci": [
+     "g7g6",
+     "h5f3",
+     "g8f6",
+     "g1e2"
+    ],
+    "lineSan": [
+     "g6",
+     "Qf3",
+     "Nf6",
+     "Ne2"
+    ],
+    "evalText": "-0.2",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... Nf6?? { Checkmate is now unavoidable. g6 was best. } (3... g6 4. Qf3 Nf6 5. Ne2 { -0.2 })"
+   }
+  },
+  {
+   "name": "White misses mate in 1: \"Lost forced checkmate sequence\"; the line is the mate and the pv runs on past it",
+   "input": {
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+    "played": "d2d3",
+    "judgement": "blunder",
+    "sequence": "lost",
+    "pv": [
+     "h5f7",
+     "e8f7",
+     "c4f7"
+    ],
+    "eval": {
+     "mate": 1
+    }
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Lost forced checkmate sequence. Qxf7# was best.",
+    "san": "d3",
+    "best": "Qxf7#",
+    "lineUci": [
+     "h5f7"
+    ],
+    "lineSan": [
+     "Qxf7#"
+    ],
+    "evalText": "#1",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. d3?? { Lost forced checkmate sequence. Qxf7# was best. } (4. Qxf7# { #1 })"
+   }
+  },
+  {
+   "name": "White allows mate",
+   "input": {
+    "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2",
+    "played": "g2g4",
+    "judgement": "blunder",
+    "sequence": "created",
+    "pv": [
+     "e2e4",
+     "g8f6",
+     "b1c3",
+     "f8c5",
+     "c3a4"
+    ],
+    "eval": -40
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Checkmate is now unavoidable. e4 was best.",
+    "san": "g4",
+    "best": "e4",
+    "lineUci": [
+     "e2e4",
+     "g8f6",
+     "b1c3",
+     "f8c5"
+    ],
+    "lineSan": [
+     "e4",
+     "Nf6",
+     "Nc3",
+     "Bc5"
+    ],
+    "evalText": "-0.4",
+    "moveNumber": 2,
+    "white": true,
+    "pgn": "2. g4?? { Checkmate is now unavoidable. e4 was best. } (2. e4 Nf6 3. Nc3 Bc5 { -0.4 })"
+   }
+  },
+  {
+   "name": "Black misses mate in 1: the eval is #-1",
+   "input": {
+    "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2",
+    "played": "d7d5",
+    "judgement": "mistake",
+    "sequence": "lost",
+    "pv": [
+     "d8h4"
+    ],
+    "eval": {
+     "mate": -1
+    }
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Lost forced checkmate sequence. Qh4# was best.",
+    "san": "d5",
+    "best": "Qh4#",
+    "lineUci": [
+     "d8h4"
+    ],
+    "lineSan": [
+     "Qh4#"
+    ],
+    "evalText": "#-1",
+    "moveNumber": 2,
+    "white": false,
+    "pgn": "2... d5? { Lost forced checkmate sequence. Qh4# was best. } (2... Qh4# { #-1 })"
+   }
+  },
+  {
+   "name": "a mate in 4 lost: the line runs through the checks to the mate (7), eval #4",
+   "input": {
+    "fen": "8/8/7k/8/R7/1R6/8/6K1 w - - 0 50",
+    "played": "g1f2",
+    "judgement": "inaccuracy",
+    "sequence": "lost",
+    "pv": [
+     "a4a5",
+     "h6g6",
+     "b3b6",
+     "g6f7",
+     "a5a7",
+     "f7e8",
+     "b6b8"
+    ],
+    "eval": {
+     "mate": 4
+    }
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Lost forced checkmate sequence. Ra5 was best.",
+    "san": "Kf2",
+    "best": "Ra5",
+    "lineUci": [
+     "a4a5",
+     "h6g6",
+     "b3b6",
+     "g6f7",
+     "a5a7",
+     "f7e8",
+     "b6b8"
+    ],
+    "lineSan": [
+     "Ra5",
+     "Kg6",
+     "Rb6+",
+     "Kf7",
+     "Ra7+",
+     "Ke8",
+     "Rb8#"
+    ],
+    "evalText": "#4",
+    "moveNumber": 50,
+    "white": true,
+    "pgn": "50. Kf2?! { Lost forced checkmate sequence. Ra5 was best. } (50. Ra5 Kg6 51. Rb6+ Kf7 52. Ra7+ Ke8 53. Rb8# { #4 })"
+   }
+  },
+  {
+   "name": "the mate sentence with a mistake’s sign",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "f7f6",
+    "judgement": "mistake",
+    "sequence": "created",
+    "pv": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "eval": -760
+   },
+   "expect": {
+    "glyph": "?",
+    "comment": "Checkmate is now unavoidable. Bc5 was best.",
+    "san": "f6",
+    "best": "Bc5",
+    "lineUci": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "Bc5",
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "-7.6",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... f6? { Checkmate is now unavoidable. Bc5 was best. } (3... Bc5 4. c3 Nf6 5. d3 { -7.6 })"
+   }
+  },
+  {
+   "name": "the mate sentence with an inaccuracy’s sign, from a lost position",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "f7f6",
+    "judgement": "inaccuracy",
+    "sequence": "created",
+    "pv": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "eval": -1250
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Checkmate is now unavoidable. Bc5 was best.",
+    "san": "f6",
+    "best": "Bc5",
+    "lineUci": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "Bc5",
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "-12.5",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... f6?! { Checkmate is now unavoidable. Bc5 was best. } (3... Bc5 4. c3 Nf6 5. d3 { -12.5 })"
+   }
+  },
+  {
+   "name": "Black to move with a mate for White in the line’s eval",
+   "input": {
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "played": "f7f6",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "eval": {
+     "mate": 3
+    }
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. Bc5 was best.",
+    "san": "f6",
+    "best": "Bc5",
+    "lineUci": [
+     "f8c5",
+     "c2c3",
+     "g8f6",
+     "d2d3"
+    ],
+    "lineSan": [
+     "Bc5",
+     "c3",
+     "Nf6",
+     "d3"
+    ],
+    "evalText": "#3",
+    "moveNumber": 3,
+    "white": false,
+    "pgn": "3... f6?? { Blunder. Bc5 was best. } (3... Bc5 4. c3 Nf6 5. d3 { #3 })"
+   }
+  },
+  {
+   "name": "White to move with a mate for Black in the line’s eval",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "blunder",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": {
+     "mate": -3
+    }
+   },
+   "expect": {
+    "glyph": "??",
+    "comment": "Blunder. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "#-3",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?? { Blunder. c3 was best. } (4. c3 Nf6 5. d3 d6 { #-3 })"
+   }
+  },
+  {
+   "name": "eval 0.04 prints 0.0",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 4
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "0.0",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6 { 0.0 })"
+   }
+  },
+  {
+   "name": "eval -0.05 prints -0.1",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": -5
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "-0.1",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6 { -0.1 })"
+   }
+  },
+  {
+   "name": "eval 0 prints 0.0",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 0
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "0.0",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6 { 0.0 })"
+   }
+  },
+  {
+   "name": "no eval: the line has no eval comment",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": null
+   },
+   "expect": {
+    "glyph": "?!",
+    "comment": "Inaccuracy. c3 was best.",
+    "san": "h3",
+    "best": "c3",
+    "lineUci": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "lineSan": [
+     "c3",
+     "Nf6",
+     "d3",
+     "d6"
+    ],
+    "evalText": "",
+    "moveNumber": 4,
+    "white": true,
+    "pgn": "4. h3?! { Inaccuracy. c3 was best. } (4. c3 Nf6 5. d3 d6)"
+   }
+  },
+  {
+   "name": "null: the move played is the engine’s first move",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "c2c3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: the same promotion, the same piece",
+   "input": {
+    "fen": "8/P7/8/8/8/5k2/8/K7 w - - 0 62",
+    "played": "a7a8n",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "a7a8n",
+     "f3e4",
+     "a8b6",
+     "e4d4"
+    ],
+    "eval": 0
+   },
+   "expect": null
+  },
+  {
+   "name": "null: an empty pv",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [],
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: no pv",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": null,
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: no judgement",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: the pv’s first move is illegal",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "h2h3",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e1e5",
+     "c2c3"
+    ],
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: the move played is illegal",
+   "input": {
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+    "played": "e1e5",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "c2c3",
+     "g8f6",
+     "d2d3",
+     "d7d6"
+    ],
+    "eval": 30
+   },
+   "expect": null
+  },
+  {
+   "name": "null: not a position",
+   "input": {
+    "fen": "not a fen",
+    "played": "e2e4",
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "pv": [
+     "e2e4"
+    ],
+    "eval": 30
+   },
+   "expect": null
+  }
+ ],
+ "evalText": [
+  [
+   0,
+   "0.0"
+  ],
+  [
+   4,
+   "0.0"
+  ],
+  [
+   -4,
+   "0.0"
+  ],
+  [
+   5,
+   "+0.1"
+  ],
+  [
+   -5,
+   "-0.1"
+  ],
+  [
+   14,
+   "+0.1"
+  ],
+  [
+   15,
+   "+0.2"
+  ],
+  [
+   -15,
+   "-0.2"
+  ],
+  [
+   60,
+   "+0.6"
+  ],
+  [
+   -130,
+   "-1.3"
+  ],
+  [
+   95,
+   "+1.0"
+  ],
+  [
+   96,
+   "+1.0"
+  ],
+  [
+   -99,
+   "-1.0"
+  ],
+  [
+   100,
+   "+1.0"
+  ],
+  [
+   999,
+   "+10.0"
+  ],
+  [
+   1234,
+   "+12.3"
+  ],
+  [
+   -2050,
+   "-20.5"
+  ],
+  [
+   34.4,
+   "+0.3"
+  ],
+  [
+   34.5,
+   "+0.4"
+  ],
+  [
+   -34.5,
+   "-0.4"
+  ],
+  [
+   {
+    "cp": 60
+   },
+   "+0.6"
+  ],
+  [
+   {
+    "cp": -5
+   },
+   "-0.1"
+  ],
+  [
+   {
+    "mate": 3
+   },
+   "#3"
+  ],
+  [
+   {
+    "mate": -3
+   },
+   "#-3"
+  ],
+  [
+   {
+    "mate": 1
+   },
+   "#1"
+  ],
+  [
+   {
+    "mate": -12
+   },
+   "#-12"
+  ],
+  [
+   {
+    "mate": 0
+   },
+   ""
+  ],
+  [
+   null,
+   ""
+  ]
+ ],
+ "parse": [
+  [
+   "Inaccuracy. Bc4 was best.",
+   {
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "best": "Bc4"
+   }
+  ],
+  [
+   "Mistake. Qc7 was best.",
+   {
+    "judgement": "mistake",
+    "sequence": "",
+    "best": "Qc7"
+   }
+  ],
+  [
+   "Blunder. O-O was best.",
+   {
+    "judgement": "blunder",
+    "sequence": "",
+    "best": "O-O"
+   }
+  ],
+  [
+   "Checkmate is now unavoidable. g6 was best.",
+   {
+    "judgement": "",
+    "sequence": "created",
+    "best": "g6"
+   }
+  ],
+  [
+   "Lost forced checkmate sequence. Qxf7# was best.",
+   {
+    "judgement": "",
+    "sequence": "lost",
+    "best": "Qxf7#"
+   }
+  ],
+  [
+   "  Inaccuracy. Bc4 was best.  ",
+   {
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "best": "Bc4"
+   }
+  ],
+  [
+   "(0.31 → -0.50) Inaccuracy. Bc4 was best.",
+   {
+    "judgement": "inaccuracy",
+    "sequence": "",
+    "best": "Bc4"
+   }
+  ],
+  [
+   "(Mate in 2 → 0.00) Lost forced checkmate sequence. Rd8+ was best.",
+   {
+    "judgement": "",
+    "sequence": "lost",
+    "best": "Rd8+"
+   }
+  ],
+  [
+   "Inaccuracy. Bc4 was best. I had seen it.",
+   null
+  ],
+  [
+   "I think: Inaccuracy. Bc4 was best.",
+   null
+  ],
+  [
+   "Inaccuracy.",
+   null
+  ],
+  [
+   "Bc4 was best.",
+   null
+  ],
+  [
+   "inaccuracy. Bc4 was best.",
+   null
+  ],
+  [
+   "Not the best checkmate sequence. Qh5 was best.",
+   null
+  ],
+  [
+   "Inaccuracy. Bc4 was best",
+   null
+  ],
+  [
+   "A fine move.",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   null,
+   null
+  ]
+ ],
+ "recognise": [
+  [
+   "Inaccuracy. Bc4 was best.",
+   "Bc4",
+   true
+  ],
+  [
+   "Inaccuracy. Bc4 was best.",
+   "Bc4!",
+   true
+  ],
+  [
+   "Inaccuracy. Bc4 was best.",
+   "Bd3",
+   false
+  ],
+  [
+   "Lost forced checkmate sequence. Qxf7# was best.",
+   "Qxf7#",
+   true
+  ],
+  [
+   "Lost forced checkmate sequence. Qxf7# was best.",
+   "Qxf7",
+   true
+  ],
+  [
+   "Blunder. Rd8+ was best.",
+   "Rd8+",
+   true
+  ],
+  [
+   "Blunder. Rd8+ was best.",
+   "Rd1",
+   false
+  ],
+  [
+   "(0.31 → -0.50) Mistake. Qc7 was best.",
+   "Qc7",
+   true
+  ],
+  [
+   "Inaccuracy. Bc4 was best.",
+   "",
+   false
+  ],
+  [
+   "Inaccuracy. Bc4 was best.",
+   null,
+   false
+  ],
+  [
+   "My own note about Bc4.",
+   "Bc4",
+   false
+  ],
+  [
+   "Mistake. O-O was best.",
+   "O-O-O",
+   false
+  ],
+  [
+   "Mistake. O-O was best.",
+   "O-O",
+   true
+  ]
+ ],
+ "mateSequence": [
+  [
+   30,
+   {
+    "mate": -3
+   },
+   true,
+   "created"
+  ],
+  [
+   -30,
+   {
+    "mate": 3
+   },
+   false,
+   "created"
+  ],
+  [
+   30,
+   {
+    "mate": 3
+   },
+   true,
+   ""
+  ],
+  [
+   {
+    "mate": 2
+   },
+   850,
+   true,
+   "lost"
+  ],
+  [
+   {
+    "mate": -2
+   },
+   -850,
+   false,
+   "lost"
+  ],
+  [
+   {
+    "mate": 2
+   },
+   {
+    "mate": -4
+   },
+   true,
+   "lost"
+  ],
+  [
+   {
+    "mate": -2
+   },
+   {
+    "mate": 4
+   },
+   false,
+   "lost"
+  ],
+  [
+   {
+    "mate": 3
+   },
+   {
+    "mate": 2
+   },
+   true,
+   ""
+  ],
+  [
+   {
+    "mate": 3
+   },
+   {
+    "mate": 5
+   },
+   true,
+   ""
+  ],
+  [
+   {
+    "mate": -3
+   },
+   {
+    "mate": -9
+   },
+   true,
+   ""
+  ],
+  [
+   30,
+   -400,
+   true,
+   ""
+  ],
+  [
+   -750,
+   {
+    "mate": -3
+   },
+   true,
+   "created"
+  ],
+  [
+   {
+    "mate": 1
+   },
+   {
+    "mate": 0
+   },
+   true,
+   ""
+  ],
+  [
+   30,
+   {
+    "mate": 0
+   },
+   false,
+   ""
+  ],
+  [
+   null,
+   {
+    "mate": -3
+   },
+   true,
+   ""
+  ],
+  [
+   {
+    "mate": 2
+   },
+   null,
+   true,
+   ""
+  ]
+ ]
+}

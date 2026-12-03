@@ -5,13 +5,19 @@
    ply = the index of a move in the game (0 = White's first): the board opens on the position before it, with that move
    marked in the list (the moment the link is about). ← → step, Home / End, F flips; the eval graph and every move are
    clickable. Your own moves carry the site's marks by the Win% they lost (?! 5+, ? 10+, ?? 15+ points: the drills'
-   thresholds), the opponent's too. Evals from White's side, as everywhere. Nothing is stored here: this view only reads. */
+   thresholds), the opponent's too. Evals from White's side, as everywhere. Nothing is stored here: this view only reads.
+   3 Dec 2026, computer analysis as Lichess shows it: a marked move says Lichess's sentence ("Inaccuracy. Bc4 was best.")
+   and shows the engine's line with its eval (shared/advice.js; the line is kept with the game's evals, AGames.lines).
+   The line's moves are buttons: one puts its position on the board (S.side), ← → then step along the line, and any
+   move of the game or ← from the line's first move goes back. A game analysed before this has no line and says
+   "Stockfish preferred X" as before. */
 'use strict';
 (function(){
 const SITE={lichess:'Lichess',chesscom:'Chess.com',pgn:'Your PGN file'};
 const MODE={lichess:'Lichess server analysis',file:'evals in the file',standard:'Standard analysis (Stockfish, depth 11)',deep:'Deep analysis (Stockfish, depth 16)'};
 const BACK={analyze:'Analyze my games',drills:'Drills',blundercheck:'Blunder check',today:'Today'};
-const S={id:null,game:null,evs:null,fens:[],marks:[],p:0,focus:null,from:''};
+const S={id:null,game:null,evs:null,fens:[],marks:[],p:0,focus:null,from:'',side:null};   /* side: {i, k} = on move k of the engine's line at ply i */
+const JUDGE={inacc:'inaccuracy',mist:'mistake',blun:'blunder'};
 let board=null;
 const fmtW=v=>v==null||isNaN(v)?'—':Math.abs(v)>=50?(v>0?'+M':'−M'):(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
 const mover=i=>i%2===0?'w':'b';
@@ -31,11 +37,18 @@ function load(id){
   for(const san of game.moves){ const m=g.move(san,{sloppy:true}); if(!m) break; sans.push(m.san); fens.push(g.fen()) }
   /* the marks are Lichess's, as Analyze's (gameMarks in js/shared.js): the same move reads the same everywhere */
   const marks=[], kinds=evs?gameMarks(evs.slice(0,sans.length),game.analysis,game.ef):[]; let prev=0.15;
+  const lines=(rec&&AGames.lines(rec))||game.pv||null, E=evs&&lines?accEvals(evs.slice(0,sans.length),game.analysis):null;
+  /* Lichess's sentence and the engine's line for a marked move that has a line kept; the line's eval is the eval of
+     the position before the move (a mate's length rides on the kept line as "#n") */
+  const adviceAt=i=>{ const raw=lines&&lines[i]; if(!raw||!kinds[i]||!window.Advice) return null;
+    const pv=String(raw).split(' '), mate=/^#-?\d+$/.test(pv[pv.length-1])?+pv.pop().slice(1):null;
+    return Advice.annotate({fen:fens[i],played:sans[i],judgement:JUDGE[kinds[i]],sequence:Accuracy.mateSequence(E[i],E[i+1],i%2===0),pv,
+      eval:mate?{mate}:i>0&&evs[i-1]!=null&&Math.abs(evs[i-1])<99?Math.round(evs[i-1]*100):null}) };
   for(let i=0;i<sans.length;i++){
     const cur=evs&&evs[i]!=null?evs[i]:null; if(cur==null){ marks.push(null); continue }
     const sgn=mover(i)==='w'?1:-1, drop=(wc(prev)-wc(cur))*sgn;
     const best=game.analysis&&game.analysis[i]&&game.analysis[i].best||(rec&&rec.best&&rec.best[i])||null;
-    marks.push({before:prev,after:cur,drop,kind:kinds[i]||'',best,me:mover(i)===game.color});
+    marks.push({before:prev,after:cur,drop,kind:kinds[i]||'',best,me:mover(i)===game.color,adv:adviceAt(i)});
     prev=cur }
   Object.assign(S,{id,game,evs,fens,sans,marks});
   return true;
@@ -87,7 +100,7 @@ function moves(){
 }
 /* the position after p moves */
 function go(p,first){
-  p=Math.max(0,Math.min(S.sans.length,p)); if(p===S.p&&!first) return; S.p=p;
+  p=Math.max(0,Math.min(S.sans.length,p)); if(p===S.p&&!first&&!S.side) return; S.p=p; S.side=null;
   const g=new Chess(S.fens[p]); let last=null;
   if(p>0){ const t=new Chess(S.fens[p-1]), m=t.move(S.sans[p-1],{sloppy:true}); if(m) last={from:m.from,to:m.to} }
   board.set(g,{last,locked:true});
@@ -100,7 +113,33 @@ function go(p,first){
 }
 function moveText(i){ const m=S.marks[i], who=mover(i)===S.game.color?'you':'your opponent';
   if(!m) return `${no(i)}${esc(S.sans[i])} (${who})`;
-  return `<b class="mono">${no(i)}${esc(S.sans[i])}${m.kind?GLYPH[m.kind]:''}</b> (${who}): Win% ${winText(m,i)}${m.kind?` · ${WinPct.judge(50*m.drop)}`:''}${m.kind&&m.best?` · Stockfish preferred <b class="mono">${esc(sanOf(S.fens[i],m.best))}</b>`:''}`;
+  const head=`<b class="mono">${no(i)}${esc(S.sans[i])}${m.kind?GLYPH[m.kind]:''}</b> (${who}): Win% ${winText(m,i)}`;
+  if(m.kind&&m.adv) return `${head} · ${esc(m.adv.comment)}`.replace(/\.$/,'');   /* the line itself goes under the box's text (status) */
+  return `${head}${m.kind?` · ${WinPct.judge(50*m.drop)}`:''}${m.kind&&m.best?` · Stockfish preferred <b class="mono">${esc(sanOf(S.fens[i],m.best))}</b>`:''}`;
+}
+/* the engine's line as notation, each move a button: (19. Bc4 Rfd8 20. d5 Bf8 +0.6) */
+function lineHtml(i,a){
+  let n=a.moveNumber, w=a.white, h='';
+  a.lineSan.forEach((san,k)=>{ if(w) h+=`<span class="gvno">${n}.</span>`; else if(k===0) h+=`<span class="gvno">${n}…</span>`;
+    h+=`<button type="button" class="gvlm" data-line="${i}" data-k="${k}">${esc(san)}</button> `; if(!w) n++; w=!w });
+  return `<span class="gvline" role="group" aria-label="The engine’s line">(${h.trim()}${a.evalText?` <span class="gveval" title="Eval of this line, White’s side">${esc(a.evalText)}</span>`:''})</span>`;
+}
+/* the board on move k of the engine's line at ply i (the game's own position stays S.p) */
+function side(i,k){
+  const a=S.marks[i]&&S.marks[i].adv; if(!a||k<0||k>=a.lineUci.length) return;
+  const g=new Chess(S.fens[i]); let last=null;
+  for(let j=0;j<=k;j++){ const u=a.lineUci[j], m=g.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}); if(!m) return; last={from:m.from,to:m.to} }
+  S.side={i,k}; board.set(g,{last,locked:true});
+  for(const b of document.querySelectorAll('#gv-status .gvlm')) b.classList.toggle('cur',+b.dataset.line===i&&+b.dataset.k===k);
+  $('gv-lichess').href='https://lichess.org/analysis/'+encodeURIComponent(g.fen().replace(/ /g,'_'))+'?color='+(S.game.color==='b'?'black':'white');
+  $('gv-prev').disabled=false; $('gv-next').disabled=k+1>=a.lineUci.length;
+}
+/* ← → : along the engine's line while on it (← from its first move goes back to the game), else through the game */
+function step(d){
+  if(!S.side) return go(S.p+d);
+  const {i,k}=S.side;
+  if(d<0&&k===0) return go(S.p,true);
+  side(i,k+d);
 }
 function status(){
   const p=S.p, el=$('gv-status'), ev=p>0&&S.evs&&S.evs[p-1]!=null?S.evs[p-1]:null;
@@ -110,7 +149,8 @@ function status(){
   else h=`<strong>After ${no(p-1)}${esc(S.sans[p-1])}</strong>${moveText(p-1)}.`;
   const m=S.focus!=null&&p===S.focus?S.marks[p]:p>0?S.marks[p-1]:null;
   el.className='status'+(m&&m.kind==='blun'||m&&m.kind==='mist'?' bad':m&&m.kind==='inacc'?' warn':'');
-  el.innerHTML=h+(ev!=null?` <span class="note">Eval ${fmtW(ev)} (White’s side).</span>`:'');
+  const mi=S.focus!=null&&p===S.focus?p:p-1;
+  el.innerHTML=h+(ev!=null?` <span class="note">Eval ${fmtW(ev)} (White’s side).</span>`:'')+(m&&m.kind&&m.adv?lineHtml(mi,m.adv):'');
 }
 function actions(){
   const at=S.p<S.sans.length?savedAt(S.p):{drill:null,bc:null}, el=$('gv-actions'), b=[];
@@ -142,16 +182,17 @@ function init(){
   $('gv-moves').addEventListener('click',e=>{ const b=e.target.closest('[data-ply]'); if(b) go(+b.dataset.ply) });
   $('gv-graph').addEventListener('click',e=>{ const sv=$('gv-graph').querySelector('svg'); if(!sv) return; const r=sv.getBoundingClientRect(), n=+sv.dataset.n||0; if(!r.width||n<1) return;
     const f=Math.max(0,Math.min(1,(e.clientX-r.left-r.width*6/320)/(r.width*(1-12/320)))); go(Math.round(f*(n-1))+1) });
-  $('gv-prev').addEventListener('click',()=>go(S.p-1)); $('gv-next').addEventListener('click',()=>go(S.p+1));
+  $('gv-prev').addEventListener('click',()=>step(-1)); $('gv-next').addEventListener('click',()=>step(1));
+  $('gv-status').addEventListener('click',e=>{ const b=e.target.closest('[data-line]'); if(b) side(+b.dataset.line,+b.dataset.k) });
   $('gv-start').addEventListener('click',()=>go(0)); $('gv-end').addEventListener('click',()=>go(S.sans.length));
   $('gv-flip').addEventListener('click',()=>board.flip());
   $('gv-actions').addEventListener('click',e=>{
     const d=e.target.closest('[data-gvdrill]'); if(d){ const x=(Store.get('adrills')||[]).find(y=>y.id===d.dataset.gvdrill); location.hash='#drills'; if(x) setTimeout(()=>DrillsTab.load(x),30); return }
     const k=e.target.closest('[data-gvbc]'); if(k){ const id=k.dataset.gvbc; location.hash='#blundercheck'; setTimeout(()=>BlunderCheckTab.open(id),30) } });
   const on=()=>!!S.game;
-  Keys.on('game',{ArrowLeft:['Previous move',()=>{ if(!on()) return false; go(S.p-1) }],ArrowRight:['Next move',()=>{ if(!on()) return false; go(S.p+1) }],
+  Keys.on('game',{ArrowLeft:['Previous move',()=>{ if(!on()) return false; step(-1) }],ArrowRight:['Next move',()=>{ if(!on()) return false; step(1) }],
     Home:['Start of the game',()=>{ if(!on()) return false; go(0) }],End:['End of the game',()=>{ if(!on()) return false; go(S.sans.length) }],
     f:['Flip the board',()=>board.flip()]});
 }
-window.GameView={init,show,go,get state(){ return S }};
+window.GameView={init,show,go,side,step,get state(){ return S }};
 })();

@@ -25,7 +25,10 @@
      Accuracy.advice(prev, next, moverWhite, playedBest)
                                                'inaccuracy' | 'mistake' | 'blunder' | '' for one move. Lichess marks
                                                a move only when its engine has a better line, so pass playedBest =
-                                               true when the move played was the engine's first choice (no mark) */
+                                               true when the move played was the engine's first choice (no mark)
+     Accuracy.mateSequence(prev, next, moverWhite)
+                                               'created' | 'lost' | '': which of Lichess's two mate sentences a marked
+                                               move gets (shared/advice.js writes the sentence and the engine's line) */
 'use strict';
 (function(root){
   const CEILING=1000, INITIAL=15, MULT=-0.00368208;
@@ -186,6 +189,16 @@
       const d=winningChances(q.cp)-winningChances(p.cp), delta=moverWhite?-d:d;
       return delta>=0.3?'blunder':delta>=0.2?'mistake':delta>=0.1?'inaccuracy':'';
     }
+    const seq=mateSequence(p,q,moverWhite);
+    if(!seq) return '';
+    const before=p.cp!=null?(moverWhite?p.cp:-p.cp):0, after=q.cp!=null?(moverWhite?q.cp:-q.cp):0;
+    if(seq==='created') return before< -999?'inaccuracy':before< -700?'mistake':'blunder';
+    return after>999?'inaccuracy':after>700?'mistake':'blunder';
+  }
+  /* MateSequence: 'created' (the mover had no mate against them and now has: "Checkmate is now unavoidable"), 'lost'
+     (the mover had a forced mate and no longer has: "Lost forced checkmate sequence") or ''. shared/advice.js words it. */
+  function mateSequence(prev,next,moverWhite){
+    const p=norm(prev), q=norm(next); if(!p||!q) return '';
     /* from the mover's side: a mate number, + the mover mates. Before the move the mover is to move; after it, the
        opponent is, so mate 0 there means the opponent is mated (a mate given). */
     const pov=(e,moverToMove)=>{
@@ -195,16 +208,12 @@
     };
     const a=pov(p,true), b=pov(q,false);
     const isMated=x=>x.mated||(x.mate!=null&&x.mate===0);
-    let seq=null;
-    if(a.cp!=null&&((b.mate!=null&&b.mate<0)||isMated(b))) seq='created';
-    else if(a.mate>0&&(b.cp!=null||(b.mate!=null&&b.mate<0)||isMated(b))) seq='lost';
-    if(!seq) return '';
-    const before=a.cp!=null?a.cp:0, after=b.cp!=null?b.cp:0;
-    if(seq==='created') return before< -999?'inaccuracy':before< -700?'mistake':'blunder';
-    return after>999?'inaccuracy':after>700?'mistake':'blunder';
+    if(a.cp!=null&&((b.mate!=null&&b.mate<0)||isMated(b))) return 'created';
+    if(a.mate>0&&(b.cp!=null||(b.mate!=null&&b.mate<0)||isMated(b))) return 'lost';
+    return '';
   }
 
-  const api={CEILING,INITIAL,winPct,winningChances,move,moves,game,phases,divide,acpl,advice,norm};
+  const api={CEILING,INITIAL,winPct,winningChances,move,moves,game,phases,divide,acpl,advice,mateSequence,norm};
   if(typeof module==='object'&&module.exports) module.exports=api;
   if(root) root.Accuracy=api;
 })(typeof window!=='undefined'?window:null);
