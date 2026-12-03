@@ -41,7 +41,7 @@ module.exports=async function(H){
     assert(!/changed/.test(String(w.Store.put))&&!/verdict/.test(String(w.makeBoard)),'… Store.put and makeBoard are the site’s own (nothing wrapped)');
     await sleep(300); assert(!d.getElementById('app-sheet')&&!d.documentElement.classList.contains('in-app'),'… no card over the page, no in-app class');
     w.Native.verdict('good'); assert(true,'… Native.verdict does nothing (no plugin, no error)');
-    assert(w.SharedEngine.sources.length===3&&/unpkg/.test(w.SharedEngine.sources[1]),'… the website keeps its engine fallbacks (unpkg, cdnjs)'); }
+    assert(w.SharedEngine.sources.length===1&&w.SharedEngine.sources[0]==='Stockfish 18 lite','… the website uses the bundled Stockfish 18 only, as the app does (nothing from a CDN)'); }
 
   section('app layer: first launch, Settings card, the reminder asked in context');
   { const log=[]; const {w}=await makePage({beforeLoad:fakeApp(log)}); const d=w.document;

@@ -200,18 +200,16 @@ const cpPawns=cp=>Math.abs(cp)>=9900?(cp>0?99:-99):cp/100;
 const fmtEval=p=>p==null?'':(p>0?'+':'')+p.toFixed(1);
 
 /* ---------- One Stockfish worker for the whole app (shared/engine.js) ---------- */
-/* The lite WebAssembly build is served with this site (sf/); unpkg and cdnjs are fallbacks
-   for environments that serve the page without its files. Inside the iPhone and iPad app only the bundled copy is used:
-   an app must not download code (App Review 2.5.2), and the app always has its files (22 Nov 2026). */
+/* The lite WebAssembly build is served with this site (sf/), and it is the only one. Since the deep review (3 Dec 2026)
+   nothing is loaded from unpkg or cdnjs: the unpkg entry only repeated the local .wasm, and the cdnjs Stockfish 10 (for
+   a browser without WebAssembly, such as Safari in Lockdown Mode) was outside code with no integrity check; his call was
+   to drop it, so such a browser gets the engine's plain "couldn't start" state. The app has always used only this build
+   (App Review 2.5.2: an app must not download code). */
 window.SharedEngine=(()=>{
   const HERE=(p=>{ try{ return new URL(p,location.href).href }catch(e){ return p } });
-  const SF='https://unpkg.com/stockfish@18.0.8/bin/';
-  const cap=window.Capacitor, inApp=!!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform());
   const all=[
-    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),12000],
-    ['Stockfish 18 lite (unpkg)',SF+'stockfish-18-lite-single.js',HERE('sf/stockfish-18-lite-single.wasm'),12000],
-    ['Stockfish 10','https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js',null,30000]];
-  const use=inApp?all.slice(0,1):all;
+    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),12000]];
+  const use=all;
   const e=EngineKit.create(use); e.sources=use.map(x=>x[0]); return e;
 })();
 
