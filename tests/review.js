@@ -186,4 +186,17 @@ module.exports=async H=>{
     const g=await A.fetchChesscom('someone',false);
     assert(g.length===1&&g[0].id==='u1','only the rated game from the normal start, read to its end ('+g.map(x=>x.id).join()+')');
   }
+
+  section('t164: accessibility and the Lichess tab (labels, focus ring, no-JavaScript note, no opener)');
+  {
+    const {w}=await makePage(); const d=w.document;
+    assert(d.getElementById('o-pgnbox').getAttribute('aria-label')&&d.getElementById('g-addbox').getAttribute('aria-label'),'the two PGN boxes have a name (only a placeholder before)');
+    assert(/<noscript>[^<]*<p[^>]*>Think Ahead runs in your browser and needs JavaScript/.test(require('fs').readFileSync(require('path').join(__dirname,'../site/index.html'),'utf8')),'without JavaScript the page says why it is empty');
+    const css=f=>require('fs').readFileSync(require('path').join(__dirname,'../site/shared/'+f),'utf8');
+    assert(!/box-shadow:0 0 0 3px var\(--callout\)/.test(css('shared.css')+css('trainview.css')),'the search and typed-move boxes show focus in the accent colour (the pale ring was nearly invisible)');
+    let opened=null; w.open=()=>(opened={opener:w,location:null});
+    w.fetch=async()=>({ok:true,status:200,headers:{get:()=>null},url:'https://lichess.org/abc',json:async()=>({}),text:async()=>''});
+    try{ await w.Net.review('1. e4 e5 *') }catch(e){}
+    assert(opened&&opened.opener===null,'Review on Lichess: the new tab has no window.opener');
+  }
 };

@@ -47,6 +47,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 
 <main class="inner">
+<noscript><p class="card" style="margin-top:16px">Think Ahead runs in your browser and needs JavaScript: turn it on for this site to train here.</p></noscript>
 <h1 class="sr-only" id="view-title"></h1>
 
 <!-- ================= Today ================= -->
@@ -187,7 +188,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
          It is read and stored only on this device.</p>
       <div class="moverow" style="margin:0 0 8px"><input type="text" id="o-studyurl" placeholder="Or a Lichess study link: https://lichess.org/study/…" aria-label="Lichess study link">
         <button class="btn" id="o-studyget">Fetch</button></div>
-      <textarea id="o-pgnbox" rows="8" placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
+      <textarea id="o-pgnbox" rows="8" aria-label="Your repertoire as PGN" placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
       <div class="btns" style="margin-top:6px"><label class="btn sm" for="o-pgnfile">Choose a .pgn file</label><input type="file" id="o-pgnfile" accept=".pgn,text/plain,application/x-chess-pgn" class="sr-only"></div>
       <p class="note">Comments in braces, move marks (!, ?, $1 …) and Lichess arrows ([%cal], [%csl]) are kept and shown beside the moves.</p>
       <div class="row2" style="margin-top:8px">
@@ -587,7 +588,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <h2 id="g-addtitle">Add your own game</h2>
       <p class="note">Paste a PGN (one game or several) or choose a file. Notes in braces, side lines in brackets, move marks (!, ?, $1 …) and Lichess arrows are kept.
          It is read and stored only on this device.</p>
-      <textarea id="g-addbox" rows="8" placeholder="[White &quot;Me&quot;]&#10;[Black &quot;A friend&quot;]&#10;[Result &quot;1-0&quot;]&#10;&#10;1. e4 e5 2. Nf3 {the plan} Nc6 …"></textarea>
+      <textarea id="g-addbox" rows="8" aria-label="Your games as PGN" placeholder="[White &quot;Me&quot;]&#10;[Black &quot;A friend&quot;]&#10;[Result &quot;1-0&quot;]&#10;&#10;1. e4 e5 2. Nf3 {the plan} Nc6 …"></textarea>
       <div class="row2" style="margin-top:8px">
         <label class="field">Guess the moves of
           <select id="g-addside"><option value="winner">The winner (White in a draw)</option><option value="white">White</option><option value="black">Black</option></select></label>

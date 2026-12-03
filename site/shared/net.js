@@ -56,7 +56,7 @@ window.Net=(()=>{
   async function review(pgn){
     const inApp=!!(window.Native&&Native.app&&Native.openExternal);
     const go=u=>{ if(w) w.location=u; else if(inApp) Native.openExternal(u); else open(u,'_blank') };
-    const w=inApp?null:window.open('about:blank','_blank');
+    const w=inApp?null:window.open('about:blank','_blank'); if(w) try{ w.opener=null }catch(e){}   /* the Lichess tab gets no handle back to this page */
     try{ const u=await lichessImport(pgn); go(u); return {ok:true,url:u} }
     catch(e){ let copied=false; try{ await navigator.clipboard.writeText(pgn); copied=true }catch(_){}
       go('https://lichess.org/paste');
