@@ -65,7 +65,7 @@ module.exports=async H=>{
   {
     const {w}=await makePage();
     w.localStorage.setItem('clo:gtm-own',JSON.stringify([{pad:'y'.repeat(2200000)}]));
-    const file={_app:'chess-lab-open',_v:1,_t:'2026-11-16T00:00:00Z','pgn-evals':{g:'x'.repeat(2400000)},'tactics-progress':{a:{ok:true,t:1},pad:'z'.repeat(400000)},adrills:[{id:'a1'}]};
+    const file={_app:'chess-lab-open',_v:1,_t:'2026-11-16T00:00:00Z','pgn-evals':{g:'x'.repeat(2400000)},'tactics-progress':{a:{ok:true,t:1},pad:'z'.repeat(400000)},ohidden:['h1']};
     const r=w.Store.restore(file);
     assert(r.failed.length===0||!r.failed.includes('tactics-progress'),'tactics-progress is written even when the file’s cache would fill the storage ('+JSON.stringify(r.failed)+')');
     assert(w.Store.get('tactics-progress')&&w.Store.get('tactics-progress').a.ok===true,'… and holds the file’s result');
@@ -198,5 +198,33 @@ module.exports=async H=>{
     w.fetch=async()=>({ok:true,status:200,headers:{get:()=>null},url:'https://lichess.org/abc',json:async()=>({}),text:async()=>''});
     try{ await w.Net.review('1. e4 e5 *') }catch(e){}
     assert(opened&&opened.opener===null,'Review on Lichess: the new tab has no window.opener');
+  }
+  section('t165: Tactics: a wrong move later in the line is a miss, not "Solved ✓ first try" (his call, 3 Dec 2026)');
+  {
+    const {w}=await makePage({analyse:async()=>[{uci:'e1g1',cp:0.4,mate:null}]});
+    w.location.hash='#tactics'; await w.TacticsTab.ensure(); await sleep(30);
+    const T=w.TacticsTab, S=T.state;
+    const z=T.lib.find(p=>p.pre!==false&&p.moves.length>=4&&!w.Store.get('tactics-progress')?.[p.id]);
+    T.load(z); const r0=(w.Store.get('tac-rating')||{}).r;
+    const u=z.moves[1]; T.userMove(u.slice(0,2),u.slice(2,4),u[4]); await sleep(520);
+    assert(S.step===3&&!S.failedFirst,'the first move is right and the reply is played');
+    const exp=z.moves[3], wrong=S.g.moves({verbose:true}).find(m=>m.from+m.to!==exp.slice(0,4)&&(()=>{ const t=new w.Chess(S.g.fen()); t.move(m); return !t.in_checkmate() })());
+    T.userMove(wrong.from,wrong.to,wrong.promotion);
+    const rec=(w.Store.get('tactics-progress')||{})[z.id];
+    assert(S.failedFirst&&rec&&rec.ok===false,'a wrong second move records a miss at once');
+    assert((w.Store.get('tac-rating')||{}).r!==undefined&&(w.Store.get('tac-rating')||{}).r<=(r0||1500),'the rating does not go up');
+  }
+
+  section('t166: Blind tactics: solving again before it is due keeps the 3/7/21-day step');
+  {
+    const {w}=await makePage(); const D=864e5, now=Date.now();
+    const m=new Map(), st={get:k=>m.get(k),put:(k,v)=>m.set(k,v)}, z={id:'bz1'};
+    w.BlindTactics.record(st,z,true,{at:now-D});
+    w.BlindTactics.record(st,z,true,{at:now});
+    assert(m.get('blind-progress').bz1.okN===1,'a second solve a day later stays at the 3-day step');
+    w.BlindTactics.record(st,z,true,{at:now+3*D});
+    assert(m.get('blind-progress').bz1.okN===2,'solved once due, it moves on to 7 days');
+    w.BlindTactics.record(st,z,false,{at:now+4*D});
+    assert(m.get('blind-progress').bz1.okN===0,'a miss resets it');
   }
 };

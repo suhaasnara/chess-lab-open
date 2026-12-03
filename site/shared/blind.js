@@ -331,7 +331,11 @@ window.BlindTactics=(()=>{
     o=o||{}; const at=o.at||Date.now();
     const p=st.get('blind-progress')||{}, id=z.id, before=p[id], rec=Object.assign({n:0,ok:false,okN:0,t:0},before||{});
     rec.n++;
-    if(!before||at>=before.t){ rec.ok=ok; rec.okN=ok?(rec.okN||0)+1:0; rec.t=at;
+    /* solving again before it is due keeps its 3/7/21-day step (3 Dec 2026, as Drills and Endgames: a second solve the
+       same day moved it on to 7 and then 21 days) */
+    const step=()=>{ if(!ok) return 0; if(!before||!before.ok) return 1; const n=Math.max(1,before.okN||1);
+      return at-(before.t||0)>=REVIEW[Math.min(REVIEW.length-1,n-1)]*DAY?n+1:n };
+    if(!before||at>=before.t){ rec.ok=ok; rec.okN=step(); rec.t=at;
       if(ok&&o.h) rec.h=o.h; if(o.assisted) rec.a=1; else delete rec.a }
     p[id]=rec; st.put('blind-progress',p);
     if(!before&&z.rating){   /* first try at each puzzle counts */
