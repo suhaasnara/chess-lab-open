@@ -56,7 +56,7 @@ window.PGN=(()=>{
       if(t[0]==='$'){ const mk=NAGS[+t.slice(1)]; if(mk&&lastKey&&!broken) addMark(lastKey,mk); continue }
       if(t[0]===';') continue;
       /* a chapter with no moves (or only a null move: a diagram with text) keeps its text for the next chapter's first move */
-      if(/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t)){ if(inGame){ inGame=false; start=null } if(pre&&!placed) carry.push(pre); pre=''; continue }
+      if(/^(1-0|0-1|1\/2-1\/2|½-½|\*)$/.test(t)){ if(inGame){ inGame=false; start=null } if(pre&&!placed) carry.push(pre); pre=''; continue }
       if(!inGame) begin();
       /* a side line before the game's first move (nothing to be an alternative to) is read from the start: three course
          chapters are written entirely this way (it was skipped). One that opens inside another side line before any move

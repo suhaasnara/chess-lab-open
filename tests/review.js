@@ -40,4 +40,12 @@ module.exports=async H=>{
     assert(d&&d[0].uci==='d2d4'&&E.restarts===0,'and the next search runs on the new worker');
   }
 
+  section('t153: a dragged piece drops only on its own board; ½-½ ends a PGN game (shared/board.js, pgn.js)');
+  {
+    const {w}=await makePage();
+    const r=w.PGN.read('[Event "x"]\n1. e4 e5 2. Nf3 Nc6 ½-½\n\n[Event "y"]\n1. d4 d5 1/2-1/2');
+    assert(r.games===2&&r.bad===0,'"½-½" is a result, not an illegal move (it counted 1 bad move)');
+    const src=require('fs').readFileSync(require('path').join(__dirname,'../site/shared/board.js'),'utf8');
+    assert(/const to=q&&el\.contains\(q\)&&q\.dataset\.sq/.test(src),'the drop square must belong to the board the drag started on');
+  }
 };
