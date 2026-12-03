@@ -169,6 +169,9 @@ async function evalsFor(game,budget,onStep){
     const mv=g.move(game.moves[i]); if(!mv) break;
     ef+=first&&first.slice(0,4)===mv.from+mv.to&&(first[4]||'')===(mv.promotion||'')?'1':'0'; first=null;
     if(g.in_checkmate()){ evs.push(g.turn()==='w'?-MATE/100:MATE/100); break }
+    /* stalemate: Stockfish answers with no line (bestmove (none)), which read as no answer, so a game ending in stalemate
+       could never be analysed (deep review, 3 Dec 2026); it is a draw, 0 */
+    if(g.in_stalemate()){ evs.push(0); break }
     let a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);
     if((!a||!a.length)&&!stopReq&&!SharedEngine.failed) a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);   /* one more try */
     /* no answer: the game is not analysed (27 Nov 2026, roadmap #271: the eval before, or 0, was stored for the position

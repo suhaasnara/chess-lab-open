@@ -132,4 +132,13 @@ module.exports=async H=>{
     assert(r&&r.ok===false&&r.okN===0,'the Solution before a move records a miss (nothing was recorded, so it never came back tomorrow)');
     assert(/Counted as a miss/.test(w.document.getElementById('eg-status').textContent),'… and says so');
   }
+
+  section('t161: Analyze: a game that ends in stalemate is analysed');
+  {
+    const {w}=await makePage({analyse:async fen=>{ const g=new w.Chess(fen); if(!g.moves().length) return []; const m=g.moves({verbose:true})[0]; return [{uci:m.from+m.to,cp:0.2,mate:null,pv:[]}] }});
+    const moves='e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6'.split(' ');
+    const game={id:'stale1',moves,color:'w'};
+    const r=await w.AnalyzeTab.evalsFor(game,{games:5,cache:false,mode:'standard'});
+    assert(r&&r.length===moves.length&&r[r.length-1]===0&&!game.evfail,'the stalemate is a draw (0); the game was dropped as "Stockfish didn’t answer" on every run');
+  }
 };
