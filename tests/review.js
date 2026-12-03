@@ -94,4 +94,17 @@ module.exports=async H=>{
     await w.Native.watchSync(); await sleep(20);
     assert((w.Store.get('tactics-progress')||{}).zz1&&w.Store.get('tactics-progress').a&&log.some(x=>x[1]==='ack'&&x[2].rids.includes('r1')),'after Restore it the result is recorded on top of the backup, then acknowledged');
   }
+
+  section('t157: Today keeps the streak for a whole session, and counts yesterday by the calendar');
+  {
+    const now=Date.now();
+    const {w}=await makePage({url:'https://chess-lab-open.test/#today',beforeLoad:x=>{ x.localStorage.setItem('clo:stats-preset-any-white',JSON.stringify({rating:1800,lines:1,n2:1,history:[],last:now})); x.localStorage.setItem('clo-welcome','seen') }});
+    assert(!w.Store.get('today-streak'),'an opening line done before the puzzles load is not a whole session (it read 1 of 1 done and saved a 1-day streak)');
+    assert(!/Session complete/.test(w.document.getElementById('td-head').textContent),'… and Today doesn’t say Session complete');
+    await sleep(900);
+    assert(!w.Store.get('today-streak')&&/of 7 done|of [2-9] done/.test(w.document.getElementById('td-head').textContent),'once the plan is whole there is more to do, still no streak');
+    /* yesterday by the calendar: 30 min after midnight on the day the clocks went forward is still one day after yesterday */
+    const src=require('fs').readFileSync(require('path').join(__dirname,'../site/js/today.js'),'utf8');
+    assert(/d\.setDate\(d\.getDate\(\)-1\)/.test(src)&&!/dayKey\(Date\.now\(\)-DAY\)/.test(src),'yesterday is a day back by the date, never 24 hours back');
+  }
 };
