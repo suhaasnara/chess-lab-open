@@ -4,8 +4,9 @@
 
      window.SharedEngine = EngineKit.create([[name, scriptUrl, wasmUrl|null|()=>url|Promise<url>|false, startTimeoutMs], ...])
 
-   SharedEngine.analyse(fen, depth, multipv=1, limitMs=12000) -> [{uci, cp, mate}] best first, cp in pawns from the
-     side to move (callers show evals from White's side); null if the engine failed. Finished searches are cached
+   SharedEngine.analyse(fen, depth, multipv=1, limitMs=12000) -> [{uci, cp, mate, pv}] best first, cp in pawns from the
+     side to move (callers show evals from White's side); null if the engine failed. uci is the line's first move; pv
+     (3 Dec 2026) the whole line as the engine printed it, UCI moves, uci first (shared/advice.js cuts it for show). Finished searches are cached
      (3,000 positions) and a search already queued or running is shared, not repeated.
    SharedEngine.play(fen, elo, movetime=700) -> uci at limited strength (UCI_Elo 1320-3190, switched off right after).
    SharedEngine.start(), .restart(), .revive() (start again after it failed: Settings → Engine); getters failed, ready, started (asked to start: downloading or ready), name, why, restarts. Fires 'engine-change' on window.
@@ -60,7 +61,8 @@ window.EngineKit=(()=>{
           if(l.startsWith('info')&&l.includes(' pv ')&&l.includes(' score ')){
             const p=l.split(' '); const mi=p.indexOf('multipv'); const k=mi>=0?+p[mi+1]:1; const si=p.indexOf('score');
             const cp=p[si+1]==='cp'?parseInt(p[si+2])/100:(parseInt(p[si+2])>0?99:-99); const mate=p[si+1]==='mate'?parseInt(p[si+2]):null;
-            lines[k]={uci:p[p.indexOf('pv')+1],cp,mate};
+            const pv=[]; for(let j=p.indexOf('pv')+1;j<p.length&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(p[j]);j++) pv.push(p[j]);
+            lines[k]={uci:p[p.indexOf('pv')+1],cp,mate,pv};
           }
           if(l.startsWith('bestmove')){ restarts=0; finish(Object.keys(lines).sort((a,b)=>a-b).map(k=>lines[k])) }
         };

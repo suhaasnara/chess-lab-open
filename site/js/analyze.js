@@ -138,13 +138,18 @@ async function fetchChesscom(user,blitz){
    game.ef (14 Nov 2026, audit item 2): for each ply, whether the move played was the engine's first choice there (the
    search of the position before it). Comparing only the evals of two consecutive positions called a best move a
    mistake when the two searches disagreed (6.Qa4+, the only good move by two pawns, read 82% -> 69%): markGame counts
-   no drop on such a move. Kept with the evals (f) and with the game (agames field ef). */
+   no drop on such a move. Kept with the evals (f) and with the game (agames field ef).
+   game.pv (3 Dec 2026, computer analysis as Lichess shows it): for each marked move (?!, ?, ??, either side), the
+   engine's line from the position before it, cut by shared/advice.js (4 plies, on while forcing, 12 at most):
+   {<ply>: "c2c3 g8f6 d2d3 d7d6"}, with " #3" at the end when the line's eval is a mate (White's side). Kept with the
+   evals (p); only marked moves, so a game costs a few hundred characters. Entries from before have none. */
 const EVKEY='pgn-evals', EVMAX=3000;
 const evCache={ raw(id){ const c=Store.get(EVKEY)||{}; return c[id]||null },
   get(id,m){ const e=this.raw(id); if(!e) return null; if(Array.isArray(e)) return m==='deep'?null:{m:'standard',e};
     if(m==='deep'&&e.m!=='deep') return null; return e.e&&e.e.length?e:null },
   /* f (14 Nov 2026): one character per ply, '1' where the move played was Stockfish's first choice in that position */
-  put(id,evs,m,f){ const c=Store.get(EVKEY)||{}; const r=evs.map(v=>Math.round(v*100)/100); c[id]=f?{m:m==='deep'?'deep':'standard',e:r,f}:m==='deep'?{m:'deep',e:r}:r;
+  put(id,evs,m,f,p){ const c=Store.get(EVKEY)||{}; const r=evs.map(v=>Math.round(v*100)/100); c[id]=f?{m:m==='deep'?'deep':'standard',e:r,f}:m==='deep'?{m:'deep',e:r}:r;
+    if(f&&p) c[id].p=p;
     const ks=Object.keys(c); if(ks.length>EVMAX) for(const k of ks.slice(0,ks.length-EVMAX)) delete c[k]; Store.put(EVKEY,c) } };
 let stopReq=false;
 /* where a game's evals come from: 'lichess' (server analysis), 'file' (evals in the PGN), 'standard' / 'deep' (here) */
@@ -154,10 +159,11 @@ async function evalsFor(game,budget,onStep){
     return game.analysis.map((a,i)=>a.mate!=null?((a.mate>0||(a.mate===0&&i%2===0))?MATE/100:-MATE/100):(a.eval||0)/100);
   }
   const m=budget.mode||'standard', depth=DEPTH[m];
-  const cached=budget.cache?evCache.get(game.id,m):null; if(cached){ game.evsrc=cached.m; if(cached.f) game.ef=cached.f; return cached.e }
+  const cached=budget.cache?evCache.get(game.id,m):null; if(cached){ game.evsrc=cached.m; if(cached.f) game.ef=cached.f; if(cached.p) game.pv=cached.p; return cached.e }
   if(budget.games<=0) return null;
   budget.games--;
   const g=new Chess(); const evs=[]; let ef='', first=null;   /* first: the engine's choice in the position on the board */
+  const lines=[];   /* lines[i]: the engine's whole line from the position before move i ({fen, pv, mate}) */
   for(let i=0;i<game.moves.length;i++){
     if(stopReq) return null;
     const mv=g.move(game.moves[i]); if(!mv) break;
@@ -168,11 +174,16 @@ async function evalsFor(game,budget,onStep){
     /* no answer: the game is not analysed (27 Nov 2026, roadmap #271: the eval before, or 0, was stored for the position
        and the game cached as analysed, so made-up drops and drills came from it). Nothing is kept; the next run redoes it. */
     if(!a||!a.length){ game.evfail=true; return null }
-    else{ const cp=a[0].mate!=null?(a[0].mate>0?MATE/100:-MATE/100):a[0].cp; evs.push(g.turn()==='w'?cp:-cp); first=a[0].uci||null }
+    else{ const cp=a[0].mate!=null?(a[0].mate>0?MATE/100:-MATE/100):a[0].cp; evs.push(g.turn()==='w'?cp:-cp); first=a[0].uci||null;
+      if(a[0].pv&&a[0].pv.length) lines[i+1]={fen:g.fen(),pv:a[0].pv,mate:a[0].mate!=null?(g.turn()==='w'?a[0].mate:-a[0].mate):null} }
     onStep&&onStep(i/game.moves.length);
   }
-  if(budget.cache) evCache.put(game.id,evs,m,ef);
-  game.evsrc=m; game.ef=ef;
+  /* the engine's line for the marked moves only (the marks need the eval after the move, so this comes last) */
+  const pv={}; gameMarks(evs,null,ef).forEach((k,i)=>{ const L=k&&lines[i]; if(!L) return;
+    const u=Advice.cut(L.fen,L.pv).uci; if(u.length&&ef[i]!=='1') pv[i]=u.join(' ')+(L.mate?' #'+L.mate:'') });
+  const kept=Object.keys(pv).length?pv:null;
+  if(budget.cache) evCache.put(game.id,evs,m,ef,kept);
+  game.evsrc=m; game.ef=ef; if(kept) game.pv=kept; else delete game.pv;
   return evs;
 }
 /* Marks for the user's moves: Lichess's (gameMarks: 5 / 10 / 15 Win% points, its mate rules, none on the engine's own

@@ -27,6 +27,10 @@ Narayanan — see [LICENSE](LICENSE).
   centipawn loss and the inaccuracy / mistake / blunder rules. Written here from scratch; the constants and rules
   were read from [lila](https://github.com/lichess-org/lila) (AGPL-3.0) and
   [scalachess](https://github.com/lichess-org/scalachess) (MIT). No lila code is copied.
+- **Computer analysis** (`site/shared/advice.js`) — the comment Lichess writes on a judged move ("Inaccuracy. Bc4 was
+  best.", its two forced-mate sentences) and its 12-ply limit on the engine's line, read from
+  [lila](https://github.com/lichess-org/lila) (AGPL-3.0). Written here from scratch; no lila code is copied. Its
+  test cases (`tests/fixtures/advice.json`) are made-up positions and book openings.
 - **Accuracy test games** (`tests/fixtures/accuracy.json`) — evals and Lichess's printed accuracy for 50 public
   games from lichess.org (game data **CC0**), plus lila's own test targets.
 

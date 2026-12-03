@@ -9,7 +9,8 @@
    Records: the game's tags and moves ("e4 e5 …"); its evals only where nothing else keeps them (Lichess's server analysis,
    evals in the PGN, and games a saved drill points to: ev, White's side, pawns, as everywhere); Stockfish's evals of the
    rest stay in pgn-evals. Kept: the last run's games plus every game a saved drill or blunder check points to. When the
-   browser's storage is full, only the games your drills point to are kept and the report isn't restored (saveRun says). */
+   browser's storage is full, only the games your drills point to are kept and the report isn't restored (saveRun says).
+   pv (3 Dec 2026): the engine's line on each marked move, {<ply>: "uci uci …"}, kept where the evals are (AGames.lines). */
 'use strict';
 window.AGames=(()=>{
   const KEY='agames', EVKEY='pgn-evals';
@@ -24,7 +25,29 @@ window.AGames=(()=>{
     r.moves=(game.moves||[]).join(' ');
     if(evs&&evs.length&&(pin||!ENGINE.has(game.evsrc))) r.ev=round(evs);
     if(Array.isArray(game.analysis)){ const b={}; game.analysis.forEach((a,i)=>{ if(a&&a.best) b[i]=a.best }); if(Object.keys(b).length) r.best=b }
+    /* the engine's line on marked moves (3 Dec 2026): kept where the evals are kept. Stockfish's stay in pgn-evals (p)
+       unless a drill points to the game; Lichess's own come from its analysis (variation, on the moves it judged). */
+    const pv=ENGINE.has(game.evsrc)?(pin?game.pv:null):(game.pv||lichessLines(game));
+    if(pv&&Object.keys(pv).length) r.pv=pv;
     return r;
+  }
+  /* Lichess's server analysis carries its line (SAN, up to 12 plies) on each move it judged: the same shape as game.pv
+     (js/analyze.js), cut by shared/advice.js; " #n" when the eval before the move was a mate (White's side, as Lichess) */
+  function lichessLines(game){
+    const an=game.analysis; if(!Array.isArray(an)||!an.some(a=>a&&a.variation)||!window.Advice) return null;
+    const g=new Chess(), out={};
+    for(let i=0;i<(game.moves||[]).length;i++){ const a=an[i];
+      if(a&&a.variation){ const t=new Chess(g.fen()), u=[];
+        for(const s of String(a.variation).split(' ')){ const m=t.move(s); if(!m) break; u.push(m.from+m.to+(m.promotion||'')) }
+        const line=Advice.cut(g.fen(),u).uci, pm=i>0&&an[i-1]?an[i-1].mate:null;
+        if(line.length) out[i]=line.join(' ')+(pm?' #'+pm:'') }
+      if(!g.move(game.moves[i])) break }
+    return Object.keys(out).length?out:null;
+  }
+  /* a game's lines ({ply: "uci uci … [#n]"}) or null: its own, else the ones kept with Stockfish's evals */
+  function lines(r){
+    if(!r) return null; if(r.pv) return r.pv;
+    const e=(Store.get(EVKEY)||{})[r.id]; return e&&!Array.isArray(e)&&e.p?e.p:null;
   }
   /* a record -> a game as Analyze holds it (Lichess / PGN evals become its analysis again, best moves included) */
   function unpack(r){
@@ -55,7 +78,7 @@ window.AGames=(()=>{
     const o=load(); let ch=false;
     for(const {game,evs} of entries){ if(!game||!game.id) continue; const r=o.g[game.id];
       if(!r){ o.g[game.id]=pack(game,evs,true); ch=true }
-      else if(!r.ev&&evs&&evs.length){ r.ev=round(evs); ch=true } }
+      else{ if(!r.ev&&evs&&evs.length){ r.ev=round(evs); ch=true } if(!r.pv&&game.pv){ r.pv=game.pv; ch=true } } }
     return ch?Store.tryPut(KEY,o):true;
   }
   /* storage full (Store.room, roadmap #269): keep only the games saved drills and blunder checks point to; the last
@@ -67,5 +90,5 @@ window.AGames=(()=>{
   function spare(){ const raw=localStorage.getItem('clo:'+KEY); if(!raw) return 0; return Math.max(0,raw.length-JSON.stringify(slim().n).length) }
   const get=id=>load().g[id]||null;
   const href=(id,ply,from)=>`#game?id=${encodeURIComponent(id)}${ply!=null?'&ply='+ply:''}${from?'&from='+from:''}`;
-  return {get,has:id=>!!load().g[id],last:()=>load().last,all:()=>load().g,evals,pack,unpack,saveRun,pin,refs,href,trim,spare,KEY};
+  return {get,has:id=>!!load().g[id],last:()=>load().last,all:()=>load().g,evals,lines,pack,unpack,saveRun,pin,refs,href,trim,spare,KEY};
 })();

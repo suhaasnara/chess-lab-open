@@ -276,7 +276,7 @@ async function waitFor(page,fn,arg,ms=20000){ try{ await page.waitForFunction(fn
       const mv=['e4','e5','Nf3','Nc6','Bc4','Nf6','Ng5','d5','exd5','Na5','d3'];
       const g=new Chess(); for(const m of mv.slice(0,10)) g.move(m); const fen=g.fen();
       const ev=[0.3,0.3,0.3,0.3,0.3,0.4,0.5,0.6,0.5,0.4,-0.9];
-      Store.put('agames',{v:1,g:{fSMOKE:{id:'fSMOKE',site:'pgn',date:'2026-10-02',white:'Doe, Jane',black:'made_up_opp',wr:1800,br:1800,color:'w',result:'0-1',speed:'classical',file:'club.pgn',sys:'uschess',evsrc:'file',moves:mv.join(' '),ev}},last:null});
+      Store.put('agames',{v:1,g:{fSMOKE:{id:'fSMOKE',site:'pgn',date:'2026-10-02',white:'Doe, Jane',black:'made_up_opp',wr:1800,br:1800,color:'w',result:'0-1',speed:'classical',file:'club.pgn',sys:'uschess',evsrc:'file',moves:mv.join(' '),ev,pv:{10:'c4b5 c7c6 d5c6 b7c6 b5e2 h7h6'}}},last:null});
       Store.put('abc',[{id:'k'+await sha(fen+'|d2d3'),fen,null:fen.replace(' w ',' b '),color:'white',opp:'made_up_opp',oppElo:'1800',date:'2026-10-02',moveNo:6,played:'d3',playedUci:'d2d3',reply:'h6',replyUci:'h7h6',
         w0:62,w1:41,threat:'h6',threatUci:'h7h6',threats:['h7h6'],gain:1.4,ignored:true,best:'Bb5+',bestUci:'c4b5',goods:['c4b5'],strong:false,site:'pgn',url:'',g:'fSMOKE',ply:10,b:['s1']}]);
       Store.put('adrill-sets',[{id:'s1',t:Date.now(),label:'From club.pgn'}]);
@@ -294,6 +294,23 @@ async function waitFor(page,fn,arg,ms=20000){ try{ await page.waitForFunction(fn
     await page.keyboard.press('Home'); await sleep(150);
     check('Game view: Home goes to the start',await page.evaluate(()=>GameView.state.p===0));
     await page.screenshot({path:path.join(OUT,'game-desktop.png')});
+    /* computer analysis as Lichess shows it (3 Dec 2026): the marked move says Lichess's sentence, with the engine's
+       line under it; a move of the line goes onto the board with the real mouse, ← → step along it */
+    await page.click('#gv-moves [data-ply="11"]'); await sleep(150);
+    const line=await page.evaluate(()=>({text:document.getElementById('gv-status').textContent.replace(/\s+/g,' '),moves:[...document.querySelectorAll('#gv-status .gvline .gvlm')].map(b=>b.textContent).join(' ')}));
+    check('Game view: a marked move says Lichess\u2019s sentence and shows the engine\u2019s line',/Mistake\. Bb5\+ was best\./.test(line.text)&&line.moves==='Bb5+ c6 dxc6 bxc6'&&/\+0\.4\)/.test(line.text),line.text.slice(0,200));
+    await page.click('#gv-status .gvlm[data-k="1"]'); await sleep(150);
+    check('Game view: a click on a move of the line puts it on the board',await page.evaluate(()=>{ const S=GameView.state; return !!S.side&&S.side.k===1&&S.p===11&&document.querySelector('#gv-status .gvlm.cur').textContent==='c6' }));
+    await page.keyboard.press('ArrowRight'); await sleep(120);
+    check('Game view: → steps along the line (real keyboard)',await page.evaluate(()=>GameView.state.side&&GameView.state.side.k===2));
+    await page.screenshot({path:path.join(OUT,'game-line-desktop.png')});
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await sleep(120);
+    check('Game view: ← from the line\u2019s first move is the game again',await page.evaluate(()=>GameView.state.side===null&&GameView.state.p===11));
+    await page.setViewportSize({width:390,height:844}); await sleep(250);
+    await page.click('#gv-status .gvlm[data-k="3"]'); await sleep(150);
+    check('Game view: the line fits a phone and its moves can be tapped',await page.evaluate(()=>{ const l=document.querySelector('#gv-status .gvline').getBoundingClientRect(); return GameView.state.side&&GameView.state.side.k===3&&l.right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1 }));
+    await page.screenshot({path:path.join(OUT,'game-line-phone.png')});
+    await page.setViewportSize({width:1280,height:900});
     void id;
   }
 
