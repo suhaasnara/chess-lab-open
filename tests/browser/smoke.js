@@ -198,8 +198,10 @@ async function waitFor(page,fn,arg,ms=20000){ try{ await page.waitForFunction(fn
   await go('today');
   check('Today: the first item is on Today’s board (the Drills panel, hosted)',await waitFor(page,()=>TodayTab.hosted==='drill'&&DrillsTab.state.cur&&DrillsTab.state.cur.id==='atest0002'&&document.getElementById('td-grid').contains(document.getElementById('d-board')),null,10000));
   await page.$eval('#d-board',e=>e.scrollIntoView({block:'center'})); await sleep(150);
+  /* the count before: an opening line left after a miss earlier in this run is rated, and so already done today (3 Dec 2026) */
+  const done0=await page.evaluate(()=>+((document.getElementById('td-head').textContent.match(/(\d+) of/)||[])[1]||0));
   await tap('d-board','f1','b5');
-  check('Today: solving it there ticks it off (stored by Drills under its own key)',await waitFor(page,()=>{ const p=Store.get('adrills-progress')||{}; return p.atest0002&&p.atest0002.ok&&/1 of/.test(document.getElementById('td-head').textContent) },null,10000),await page.evaluate(()=>document.getElementById('td-head').textContent));
+  check('Today: solving it there ticks it off (stored by Drills under its own key)',await waitFor(page,n=>{ const p=Store.get('adrills-progress')||{}; return p.atest0002&&p.atest0002.ok&&new RegExp('(^|\\D)'+(n+1)+' of').test(document.getElementById('td-head').textContent) },done0,10000),await page.evaluate(()=>document.getElementById('td-head').textContent));
   await page.screenshot({path:path.join(OUT,'today-played.png')});
   await go('drills');
   check('Today: leaving gives the board back to Drills',await page.evaluate(()=>document.getElementById('drills').contains(document.getElementById('d-board'))&&TodayTab.hosted===null));
