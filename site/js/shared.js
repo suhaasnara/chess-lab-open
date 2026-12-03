@@ -86,8 +86,22 @@ window.Store=(()=>{
   /* put that says whether it worked (false when this browser's storage is full) */
   const tryPut=(k,v)=>{ try{ localStorage.setItem(PRE+k,JSON.stringify(v)); tell(); return true }catch(e){ return false } };
   /* an export's keys written back: {n written, failed: keys that could not be (storage full)}; 26 Nov 2026, roadmap #268 */
+  /* Deep review, 3 Dec 2026: progress goes in before the analysis caches (written first, a large pgn-evals could leave no
+     room for tactics-progress), a key that can't be written frees the caches and is tried once more, and a key whose
+     value has the wrong shape (a hand-edited or foreign file: adrills as {} broke five tabs) is left out and named in
+     `skipped`; what is here already for that key is kept. */
+  const SHAPE={adrills:'a',abc:'a','adrill-sets':'a','reps-index':'a',ohidden:'a','tac-history':'a','players-index':'a','play-games':'a',
+    'pgn-not-me':'a','pgn-me':'a','gtm-own':'a','eg-custom':'a','watch-applied':'a',
+    'tactics-progress':'o','adrills-progress':'o','endgame-progress':'o','bc-progress':'o',oas:'o','calc-progress':'o','pgn-sys':'o',
+    orecent:'o',olist:'o','blind-progress':'o',olevels:'o','gtm-results':'o','blind-rating':'o'};
+  const shapeOk=(k,v)=>{ const t=SHAPE[k]; if(!t||v==null) return true; return t==='a'?Array.isArray(v):typeof v==='object'&&!Array.isArray(v) };
   const restore=o=>{ if(!o||o._app!=='chess-lab-open') throw new Error('Not a Think Ahead export.');
-    let n=0; const failed=[]; for(const k in o){ if(k[0]==='_') continue; if(tryPut(k,o[k])) n++; else failed.push(k) } migrate(); return {n,failed} };   /* an old export can hold a pack's keys */
+    let n=0; const failed=[], skipped=[];
+    const ks=Object.keys(o).filter(k=>k[0]!=='_'), order=[...ks.filter(k=>!CACHES.includes(k)),...ks.filter(k=>CACHES.includes(k))];
+    for(const k of order){
+      if(!shapeOk(k,o[k])){ skipped.push(k); continue }
+      if(tryPut(k,o[k])||!CACHES.includes(k)&&freeCaches()&&tryPut(k,o[k])) n++; else failed.push(k) }
+    migrate(); return {n,failed,skipped} };   /* an old export can hold a pack's keys */
   const importAll=o=>restore(o).n;
   /* what an export holds, in a few words ("640 puzzles, 3 drills"), for the restore question */
   const describe=b=>{ const n=k=>Object.keys((b&&b[k])||{}).length, puz=n('tactics-progress')+n('calc-progress')+n('blind-progress'), dr=((b&&b.adrills)||[]).length,

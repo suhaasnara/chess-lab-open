@@ -61,4 +61,22 @@ module.exports=async H=>{
     assert(r.w.Store.put('x-test',1)===true,'in the app Store.put returns true when it wrote (it returned undefined, and Guess the move said there was no room)');
   }
 
+  section('t155: a restore writes progress before caches, frees room for it, and leaves out values of the wrong shape');
+  {
+    const {w}=await makePage();
+    w.localStorage.setItem('clo:gtm-own',JSON.stringify([{pad:'y'.repeat(2200000)}]));
+    const file={_app:'chess-lab-open',_v:1,_t:'2026-11-16T00:00:00Z','pgn-evals':{g:'x'.repeat(2400000)},'tactics-progress':{a:{ok:true,t:1},pad:'z'.repeat(400000)},adrills:[{id:'a1'}]};
+    const r=w.Store.restore(file);
+    assert(r.failed.length===0||!r.failed.includes('tactics-progress'),'tactics-progress is written even when the file’s cache would fill the storage ('+JSON.stringify(r.failed)+')');
+    assert(w.Store.get('tactics-progress')&&w.Store.get('tactics-progress').a.ok===true,'… and holds the file’s result');
+    const {w:w2}=await makePage(); const errs=[];
+    w2.Store.put('ohidden',['keep']);
+    w2.addEventListener('error',e=>errs.push(String(e.error&&e.error.message||e.message)));
+    const r2=w2.Store.restore({_app:'chess-lab-open',_v:1,adrills:{},ohidden:'x','tactics-progress':'oops',abc:'x','adrill-sets':{},'play-games':{},'tac-rating':1600});
+    assert(['adrills','ohidden','tactics-progress','abc','adrill-sets','play-games'].every(k=>r2.skipped.includes(k))&&!r2.skipped.includes('tac-rating')&&r2.n===1,'values of the wrong shape are left out and named; the rest is written');
+    assert(w2.Store.get('ohidden')[0]==='keep'&&w2.Store.get('adrills')===null,'what was here for a skipped key is kept');
+    for(const v of ['today','progress','drills','blundercheck','analyze']){ w2.location.hash='#'+v; await sleep(150) }
+    assert(!errs.length,'and no tab breaks ('+errs.join('; ')+')');
+  }
+
 };

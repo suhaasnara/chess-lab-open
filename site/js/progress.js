@@ -143,7 +143,7 @@ function init(){
       if(!confirm(q)){ $('p-note').textContent='Nothing was imported.'; return }
       if(!empty) download('think-ahead-progress-before-import-'+localDay()+'.json',JSON.stringify(Store.exportAll(),null,1));
       const r=Store.restore(b);
-      $('p-note').textContent=`Imported ${r.n} entries.`+(r.failed.length?` ${r.failed.length} could not be written (this browser’s storage is full): ${r.failed.join(', ')}.`:'')+(empty?'':' Your progress from before is in your downloads.');
+      $('p-note').textContent=`Imported ${r.n} entries.`+(r.failed.length?` ${r.failed.length} could not be written (this browser’s storage is full): ${r.failed.join(', ')}.`:'')+(r.skipped&&r.skipped.length?` ${r.skipped.length} left out because the file’s copy is not in the expected form: ${r.skipped.join(', ')}.`:'')+(empty?'':' Your progress from before is in your downloads.');
       render(); if(window.DrillsTab) DrillsTab.refresh(); if(window.BlunderCheckTab) BlunderCheckTab.refresh() })
       .catch(err=>{ $('p-note').textContent=String(err.message||err) });
     e.target.value='';
