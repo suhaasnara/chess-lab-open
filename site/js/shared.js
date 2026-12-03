@@ -49,7 +49,9 @@ window.Store=(()=>{
   const CACHES=['pgn-evals','bc-evals','adrill-verify'];
   const write=(k,s)=>localStorage.setItem(PRE+k,s);
   function freeCaches(){ let n=0;
-    for(const k of CACHES) if(localStorage.getItem(PRE+k)!=null){ try{ localStorage.removeItem(PRE+k); n++ }catch(e){} }
+    /* every step in try: where storage itself throws (blocked cookies, storage switched off) this ran outside one and the
+       page stopped loading at the first write (deep review, 3 Dec 2026) */
+    for(const k of CACHES){ try{ if(localStorage.getItem(PRE+k)!=null){ localStorage.removeItem(PRE+k); n++ } }catch(e){} }
     try{ if(window.AGames&&AGames.trim&&AGames.trim()) n++ }catch(e){}
     return n }
   function room(w,what){
