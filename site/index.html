@@ -732,7 +732,8 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
           puzzle counts: a wrong move anywhere in the line, or a hint (or a peek in Blind tactics), counts as a miss. It moves quickly for your first 30
           puzzles (K = 32), then settles (K = 16).</li>
       <li><b>Openings:</b> every line starts at 1800. Each move you find is scored by how hard it was to find: a move masters
-          choose half the time counts as a 2200 find, a rarer one more. The line is rated once, when it ends.</li>
+          choose half the time counts as a 2200 find, a rarer one more. The line is rated once, when it ends;
+          a hint takes that move's credit, and leaving a line after a miss or a hint rates it then.</li>
       <li><b>Calculation:</b> your score is how far your line follows the solution, every move of both sides. A different
           first move counts if Stockfish finds it as good.</li>
     </ul>

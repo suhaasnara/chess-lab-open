@@ -202,7 +202,7 @@ function selectOpening(id){
   let o=openings().find(x=>x.id===id)||firstListed(); if(!o) return;
   Store.put('olast',o.id);
   const as=(Store.get('oas')||{})[o.id]; if(as&&!o.rep&&!o.player&&as!==o.side) o={...o,side:as,asSide:true};
-  const lv0=oppLevel(), own0=ownLevel(); S.op=o; const lvMoved=oppLevel()!==lv0||own0!==ownLevel(); if(lvMoved) STAY.clear(); $('o-pickname').textContent=o.name; $('o-picklab').textContent=`${o.side==='white'?'White':'Black'} · ${o.rep?'repertoire':o.player?'vs a player':o.custom?'your position':o.any?'any opening':'opening'}`;
+  settle(); const lv0=oppLevel(), own0=ownLevel(); S.op=o; const lvMoved=oppLevel()!==lv0||own0!==ownLevel(); if(lvMoved) STAY.clear(); $('o-pickname').textContent=o.name; $('o-picklab').textContent=`${o.side==='white'?'White':'Black'} · ${o.rep?'repertoire':o.player?'vs a player':o.custom?'your position':o.any?'any opening':'opening'}`;
   if(o.rep) Book.moves(START,'b22');   /* club shares for prepared sidelines the elite book leaves out */
   newLine();
   if(lvMoved) syncLevel();   /* this opening has its own opponent level, or the last one had */
@@ -212,11 +212,12 @@ let H=null;   /* Today, when it hosts this trainer: Next goes to the next item i
 /* ---------- Line play ---------- */
 function newLine(review){
   if(!S.op) return;
+  settle();
   const redo=S.redoNext||null; S.redoNext=null; S.redo=redo; if(redo) review=null;
   S.review=review&&review.key?review:null;
   S.lineId++;
   $('o-boardbox').classList.remove('end-good','end-warn');
-  S.g=new Chess(startFen()); S.phase='await'; S.busy=false; S.outBook=0; S.log=[]; S.userMoves=0; S.misses=[]; S.scored=[]; S.hintStage=0; S.repDone=new Set(); S.fens=[S.g.fen()]; S.endMsg=''; S.browse=null; S.oppPicks=[]; S.tb=null; S.finalEv=null; S.orientSet=false;
+  S.g=new Chess(startFen()); S.phase='await'; S.busy=false; S.outBook=0; S.log=[]; S.userMoves=0; S.misses=[]; S.scored=[]; S.hintStage=0; S.repDone=new Set(); S.fens=[S.g.fen()]; S.endMsg=''; S.browse=null; S.oppPicks=[]; S.tb=null; S.finalEv=null; S.orientSet=false; S.settled=false;
   S.startRating=stats(SID()).rating;
   if(!S.op.rep) SharedEngine.start();   /* presets, custom positions, Anything as White/Black: off-book moves are checked by Stockfish (a repertoire answers from your file) */
   if(redo){ for(let i=0;i<redo.upto;i++){ const m=S.g.move(redo.log[i].san); if(!m) break; S.log.push({...redo.log[i]}); S.fens.push(S.g.fen()); if(redo.log[i].who==='me') S.userMoves++ }
@@ -514,15 +515,10 @@ function takeBack(){
 
 function endLine(msg){
   S.phase='done'; S.busy=false; S.browse=null;
-  const st=stats(SID());
   let delta=0;
-  if(!training()&&S.scored.length){
-    delta=Math.round(TC.lineDelta(st.rating,st.n2,S.scored));   /* shared rule: each move's expected score, averaged */
-    st.rating+=delta; st.n2++; st.lines++; st.last=Date.now();
-    st.history.push({t:Date.now(),r:st.rating,m:'r'});
-    if(st.history.length>200) st.history=st.history.slice(-200);
-    saveStats(SID(),st);
-  }else if(training()){ st.lines++; st.last=Date.now(); st.history.push({t:Date.now(),r:st.rating,m:'t'}); if(st.history.length>200) st.history=st.history.slice(-200); saveStats(SID(),st) }
+  if(!training()&&S.scored.length&&!S.settled) delta=rate();
+  else if(training()&&!S.settled){ const st=stats(SID()); st.lines++; st.last=Date.now(); st.history.push({t:Date.now(),r:st.rating,m:'t'}); if(st.history.length>200) st.history=st.history.slice(-200); saveStats(SID(),st) }
+  else if(S.settled) delta=S.settled.delta;
   rememberLine();
   S.endMsg=msg;
   const show=Settings.get('omistakes')||'all', inacc=S.log.filter(x=>x.who==='me'&&x.ok==='half');
@@ -548,6 +544,20 @@ function endLine(msg){
   if(!S.misses.length&&Settings.get('autoNext')){ const id=S.lineId; setTimeout(()=>{ if(S.lineId===id&&S.phase==='done'&&document.body.dataset.view==='openings') newLine() },2500) }
 }
 /* E / End line: stop the line where you are. In Rated mode only the moves you played are scored. */
+/* the line's rating from the moves scored so far (shared rule: each move's expected score, averaged) */
+function rate(){ const st=stats(SID());
+  const delta=Math.round(TC.lineDelta(st.rating,st.n2,S.scored));
+  st.rating+=delta; st.n2++; st.lines++; st.last=Date.now();
+  st.history.push({t:Date.now(),r:st.rating,m:'r'});
+  if(st.history.length>200) st.history=st.history.slice(-200);
+  saveStats(SID(),st); return delta }
+/* Leaving a Rated line after a miss or a hint (Next line, another opening, Today's next item, or switching to
+   Training) rates it on the moves played so far, as End here does (3 Dec 2026, his call after the deep review: leaving
+   dodged the loss). A clean line left early is not rated. Once per line. */
+function settle(){
+  if(!S.op||!S.g||S.phase!=='await'||S.settled||training()) return;
+  if(!(S.scored||[]).some(x=>x.miss||x.hint)) return;
+  S.settled={delta:rate()} }
 function endHere(){ if(!S.op||!S.g||S.phase!=='await'||S.busy) return false; if(!S.userMoves) return false; endLine('Line ended here.') }
 /* Stockfish's view of the final position (White's side): stored with the line for Statistics; shown with "Stockfish info". */
 async function finalEval(id,lid){
@@ -731,9 +741,10 @@ async function hint(){
     if(!u){ const a=await SharedEngine.analyse(fen,12,1,6000).catch(()=>null); u=a&&a[0]&&a[0].uci } }
   if(!u){ status('warn','No hint here.',''); return }
   if(S.op.rep) repRecord(fen,false);   /* a hint is a miss in the repertoire's record, so the opponent comes back to it (once per position) */
-  if(S.hintStage===0){ S.hintStage=1; board.setHint(u.slice(0,2)); status('warn','Hint: this piece moves.','Press Hint again to see the move.') }
-  else{ board.setHint(u.slice(0,2),u.slice(2,4)); status('warn','Answer: '+sanOf(fen,u),'That move earns no rating now.');
-    if(!scoredAt(fen)) S.scored.push({fen,s:0,d:await moveDifficulty(fen),hint:true}) }
+  /* either stage counts: the piece alone used to leave the move full credit (3 Dec 2026, deep review) */
+  if(!scoredAt(fen)) S.scored.push({fen,s:0,d:await moveDifficulty(fen),hint:true});
+  if(S.hintStage===0){ S.hintStage=1; board.setHint(u.slice(0,2)); status('warn','Hint: this piece moves.','Press Hint again to see the move. This move earns no rating now.') }
+  else{ board.setHint(u.slice(0,2),u.slice(2,4)); status('warn','Answer: '+sanOf(fen,u),'That move earns no rating now.') }
 }
 
 /* ---------- Import ---------- */
@@ -909,7 +920,7 @@ function init(){
   const jump=e=>{ const b=e.target.closest('[data-ply]'); if(b&&S.g) browse(+b.dataset.ply>=S.log.length?null:+b.dataset.ply) };
   $('o-movelist').addEventListener('click',jump); $('o-notes').addEventListener('click',jump);
   $('o-rated').addEventListener('click',()=>{ Settings.set('omode','rated'); modeBtns() });
-  $('o-training').addEventListener('click',()=>{ Settings.set('omode','training'); modeBtns(); renderBook() });
+  $('o-training').addEventListener('click',()=>{ settle(); Settings.set('omode','training'); modeBtns(); renderBook() });
   /* Opponent level slider: weakest (Lichess 1000) to Elite 2500+; same setting as Settings → Opponent level */
   const lvl=$('o-level');
   lvl.addEventListener('input',()=>{ $('o-levelname').textContent=Book.levelLabel(Book.ORDER[+lvl.value]) });

@@ -227,4 +227,30 @@ module.exports=async H=>{
     w.BlindTactics.record(st,z,false,{at:now+4*D});
     assert(m.get('blind-progress').bz1.okN===0,'a miss resets it');
   }
+  section('t167: Openings: a first-stage Hint, or leaving a Rated line after a miss, counts (his call, 3 Dec 2026)');
+  {
+    const {w}=await makePage(); w.location.hash='#openings'; await sleep(300);
+    const $=id=>w.document.getElementById(id), O=w.OpeningsTab, S=O.state;
+    w.Settings.set('omode','rated');
+    $('o-pgnbox').value='[Event "L"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 *'; $('o-repname').value='Leave rep'; $('o-repside').value='white'; $('o-repsave').click(); await sleep(200);
+    const sid=O.SID(); const st0=JSON.parse(JSON.stringify(O.stats(sid)));
+    const wait=async()=>{ for(let i=0;i<40&&(S.busy||S.g.turn()!=='w')&&S.phase!=='done';i++) await sleep(50) };
+    await O.userMove('d2','d4'); await wait();
+    assert(S.misses.length===1&&S.phase==='await','a move outside the file is a miss and the line goes on');
+    O.newLine(); await sleep(50);
+    const st1=O.stats(sid);
+    assert(st1.n2===st0.n2+1&&st1.rating<st0.rating,'Next line after the miss rates the line: the rating goes down ('+st0.rating+' → '+st1.rating+')');
+    await O.userMove('e2','e4'); await wait();
+    O.newLine(); await sleep(50);
+    assert(O.stats(sid).n2===st1.n2,'a clean line left early is not rated');
+    $('o-hint').click(); await sleep(150);
+    assert(S.hintStage===1&&S.scored.some(x=>x.hint&&x.s===0),'the first Hint (the piece only) already takes the credit for that move');
+    await O.userMove('e2','e4'); await wait();
+    $('o-training').click(); await sleep(50);
+    const st2=O.stats(sid);
+    assert(st2.n2===st1.n2+1,'switching to Training after a Hint rates the line first');
+    O.endHere(); await sleep(50);
+    assert(O.stats(sid).n2===st2.n2,'… once: ending it in Training does not rate it again');
+    w.Settings.set('omode','rated');
+  }
 };
