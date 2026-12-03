@@ -70,5 +70,5 @@ document.addEventListener('click',e=>{   /* capture phase: the list re-renders o
 },true);
 OpeningsTab.init(); TacticsTab.init(); BlindTab.init(); CalcTab.init(); EndgamesTab.init(); TodayTab.init(); AnalyzeTab.init(); DrillsTab.init(); PlayTab.init(); GtmTab.init(); PlayersTab.init(); WatchTab.init(); BlunderCheckTab.init(); GameView.init(); ProgressTab.init(); SettingsTab.init();
 Router.start({views:Object.fromEntries(VIEWS.map(v=>[v,v==='game'?{el:v,nav:'analyze'}:{el:v}])),fallback:'today',scrollTop:true,onShow,
-  title:v=>v==='today'?'Think Ahead':TITLES[v]+' · Think Ahead'});
+  title:v=>v==='today'?'Think Ahead: a free chess trainer':TITLES[v]+' · Think Ahead'});
 })();

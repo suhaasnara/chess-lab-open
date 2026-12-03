@@ -289,4 +289,17 @@ module.exports=async H=>{
     const al=[...w.document.querySelectorAll('#a-pgnnames input[data-alias]')], v=n=>al.find(i=>i.value===n);
     assert(v('Jane Doe')&&v('Jane Doe').checked&&v('J. Doe')&&!v('J. Doe').checked,'on the page only Jane Doe is ticked for you');
   }
+  section('t170: the Content-Security-Policy matches the page: the theme script\'s hash, the services it calls, no CDN');
+  {
+    const fs=require('fs'), path=require('path'), crypto=require('crypto');
+    const html=fs.readFileSync(path.join(__dirname,'../site/index.html'),'utf8');
+    const csp=(html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)||[])[1]||'';
+    const inl=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+crypto.createHash('sha256').update(m[1]).digest('base64')+"'");
+    assert(csp&&inl.length===1&&inl.every(h=>csp.includes(h)),'every inline script is allowed by its hash (edit the theme script, update the hash)');
+    const src=['js','shared'].flatMap(d=>fs.readdirSync(path.join(__dirname,'../site',d)).filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(path.join(__dirname,'../site',d,f),'utf8'))).join('\n');
+    const hosts=[...new Set([...src.matchAll(/(?:fetch|get)\(\s*'(https:\/\/[^/']+)/g)].map(m=>m[1]))];
+    assert(hosts.length>=3&&hosts.every(h=>csp.includes(h)),'every service the code fetches is in connect-src ('+hosts.join(' ')+')');
+    assert(!/https:\/\/(unpkg|cdnjs)/.test(src+csp)&&/'wasm-unsafe-eval'/.test(csp)&&/worker-src 'self' blob:/.test(csp),'no CDN anywhere; the engine worker and its WebAssembly are allowed');
+    assert(/<meta name="referrer" content="strict-origin-when-cross-origin">/.test(html)&&/<title>Think Ahead: a free chess trainer/.test(html),'a referrer policy, and a title that says what the site is');
+  }
 };
