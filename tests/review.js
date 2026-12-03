@@ -48,4 +48,17 @@ module.exports=async H=>{
     const src=require('fs').readFileSync(require('path').join(__dirname,'../site/shared/board.js'),'utf8');
     assert(/const to=q&&el\.contains\(q\)&&q\.dataset\.sq/.test(src),'the drop square must belong to the board the drag started on');
   }
+
+  section('t154: storage that throws does not stop the page; in the app Store.put still says whether it wrote');
+  {
+    const th=()=>{ const e=new Error('The operation is insecure.'); e.name='SecurityError'; throw e };
+    let ok=true, w;
+    try{ ({w}=await makePage({beforeLoad:x=>Object.defineProperty(x,'localStorage',{configurable:true,value:{getItem:th,setItem:th,removeItem:th,key:th,clear:th,get length(){ return th() }}})})) }catch(e){ ok=false }
+    assert(ok&&w.Store.put('tactics-progress',{a:1})===false,'blocked storage: the page loads and a write reports false (router.js failed to run: freeCaches threw)');
+    const {fakeApp}=require('./native');
+    const log=[]; const r=await makePage({beforeLoad:fakeApp(log,{localStorage:{'clo-app':JSON.stringify({welcomed:true,asked:true})}})});
+    await sleep(100);
+    assert(r.w.Store.put('x-test',1)===true,'in the app Store.put returns true when it wrote (it returned undefined, and Guess the move said there was no room)');
+  }
+
 };

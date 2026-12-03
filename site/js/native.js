@@ -78,6 +78,6 @@ if(Native.app){
   window.makeBoard=function(el,opts){ const b=mb(el,opts), f=b.flash;
     b.flash=function(squares,tone){ Native.verdict(tone); return f.apply(this,arguments) }; return b };
   const put=Store.put;
-  Store.put=(k,v)=>{ put(k,v); if(!EPHEMERAL.has(k)) Native.changed() };
+  Store.put=(k,v)=>{ const ok=put(k,v); if(!EPHEMERAL.has(k)) Native.changed(); return ok };   /* put says whether it wrote (Guess the move's Add read undefined as storage full) */
 }
 })();
