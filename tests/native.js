@@ -9,6 +9,7 @@ function fakeApp(log,opts={}){
   const call=(plugin,fn,ret)=>async a=>{ log.push([plugin,fn,a]); return typeof ret==='function'?ret(a):ret };
   const listeners={};
   let pending=opts.pending||[];
+  let history=opts.history||null;
   let perm=opts.perm||'prompt';
   const files=opts.files||{};
   return w=>{
@@ -22,12 +23,13 @@ function fakeApp(log,opts={}){
         deleteFile:call('FS','delete',a=>{ delete files[a.path]; return {} }),
         readdir:call('FS','readdir',()=>({files:Object.keys(files).map(name=>({name,type:'file'}))}))},
       WatchBridge:{status:call('WB','status',()=>opts.watch||{paired:true,installed:true}),getPending:call('WB','getPending',()=>({results:pending})),
-        ack:call('WB','ack',a=>{ pending=pending.filter(r=>!a.rids.includes(r.rid)); return {} }),sendState:call('WB','sendState',()=>({sent:true})),addListener:(e,f)=>{ listeners[e]=f }},
+        ack:call('WB','ack',a=>{ pending=pending.filter(r=>!a.rids.includes(r.rid)); return {} }),sendState:call('WB','sendState',()=>({sent:true})),addListener:(e,f)=>{ listeners[e]=f },
+        getHistory:call('WB','getHistory',()=>history?{history}:{}),clearHistory:call('WB','clearHistory',()=>{ history=null; return {} })},
     }};
     if(opts.print) w.Capacitor.Plugins.WatchBridge.print=call('WB','print',()=>({printed:true}));
     if(opts.writeFails) w.Capacitor.Plugins.Filesystem.writeFile=call('FS','write',()=>{ throw new Error('disk full') });
     if(opts.localStorage) for(const k in opts.localStorage) w.localStorage.setItem(k,opts.localStorage[k]);
-    w.__files=files; w.__listeners=listeners; w.__setPending=p=>{ pending=p };
+    w.__files=files; w.__listeners=listeners; w.__setPending=p=>{ pending=p }; w.__setHistory=h=>{ history=h }; w.__history=()=>history;
   };
 }
 
@@ -224,6 +226,43 @@ module.exports=async function(H){
     w.Store.put('tactics-progress',{a:{ok:true,t:1}}); await w.Native.watchSync();
     assert(calls(log,'WB','sendState').length===1,'… and sends one once it has progress');
   }
+
+  section('app layer: the watch hands its history back to a reinstalled or reset iPhone (option B, 3 Dec 2026)');
+  { const now=Date.now(), cfg={'clo-app':JSON.stringify({welcomed:true,asked:true})};
+    const hist={kind:'history',v:1,made:now,sets:'open-x',tac:{r:1720,n:300},blind:{r:1610,n:40},recs:{
+      tactic:{ta:[1,now-9000],tb:[0,now-8000],tc:[1,now-100]},calc:{ca:[0.5,now-7000,2]},blind:{ba:[3,1,2,now-6000]}}};
+    const log=[]; const {w}=await makePage({beforeLoad:fakeApp(log,{history:hist,localStorage:cfg})}); const d=w.document;
+    /* this iPhone already has one of them, newer than the watch's, and one older */
+    w.Store.put('tactics-progress',{tc:{ok:false,t:now},tb:{ok:true,t:now-20000}}); w.Store.put('tac-rating',{r:1500,n:12});
+    const asked=w.Native.watchHistory(); await sleep(50);   /* it waits for the answer (one question at a time) */
+    const sh=d.getElementById('app-sheet');
+    assert(sh&&/Bring in your watch/.test(sh.textContent)&&/has 4 results this iPhone doesn/.test(sh.textContent),'a history from the watch: the iPhone asks first, counting what it lacks or has older (4: tc is newer here)');
+    assert(!(w.Store.get('tactics-progress')||{}).ta&&w.Store.get('tac-rating').n===12,'… nothing is taken before the answer');
+    sh.querySelector('button[data-a="yes"]').click(); await asked; await sleep(50);
+    const tp=w.Store.get('tactics-progress');
+    assert(tp.ta.ok===true&&tp.ta.t===now-9000&&tp.tb.ok===false&&tp.tb.t===now-8000,'Bring them in: the records it lacked or had older become the watch’s');
+    assert(tp.tc.ok===false&&tp.tc.t===now,'… a newer record here is kept');
+    const rt=w.Store.get('tac-rating'), br=w.Store.get('blind-rating');
+    assert(rt.r===1720&&rt.n===300&&br.r===1610&&br.n===40,'… the ratings are the watch’s, which counted more games');
+    const cp=w.Store.get('calc-progress').ca, bp=w.Store.get('blind-progress').ba;
+    assert(cp.score===0.5&&cp.tries===2&&cp.t===now-7000&&bp.n===3&&bp.ok===true&&bp.okN===2&&bp.t===now-6000,'… Calculation and Blind tactics records too, in the site’s own shapes');
+    assert(calls(log,'WB','clearHistory').length===1&&w.__history()===null,'… the history is forgotten once answered');
+    await sleep(50);
+    const st=JSON.parse(calls(log,'WB','sendState').pop()[2].json);
+    assert(st.tac.n===300&&st.recs.tactic.ta[0]===1,'… and the merged progress goes back to the watch');
+    w.__setHistory(hist); await w.Native.watchHistory(); await sleep(50);
+    assert(!d.getElementById('app-sheet')&&w.__history()===null,'the same history again: nothing new, so no question, and it is forgotten');
+  }
+  { const now=Date.now(), log=[];
+    const hist={kind:'history',v:1,made:now,tac:{r:1720,n:300},blind:{r:1500,n:0},recs:{tactic:{ta:[1,now-9000]},calc:{},blind:{}}};
+    const {w}=await makePage({beforeLoad:fakeApp(log,{history:hist,localStorage:{'clo-app':JSON.stringify({welcomed:true,asked:true})}})}); const d=w.document;
+    w.Store.put('tactics-progress',{zz:{ok:true,t:now}});
+    const asked=w.Native.watchHistory(); await sleep(50);
+    d.getElementById('app-sheet').querySelector('button[data-a="no"]').click(); await asked; await sleep(50);
+    assert(!w.Store.get('tactics-progress').ta&&!(w.Store.get('tac-rating')||{}).n&&w.__history()===null,'No (a Reset meant it): nothing is taken, and the history is forgotten');
+  }
+  { const log=[]; const {w}=await makePage(); await w.Native.watchHistory();
+    assert(!w.document.getElementById('app-sheet'),'on the website: no history, no question'); }
 
   section('app layer: on an iPad (22 Nov 2026)');
   { const pad={device:'pad',supported:false,paired:false,installed:false};
