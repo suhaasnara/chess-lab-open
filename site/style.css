@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--band)}
-body{background:var(--band);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;margin:0}
+body{background:var(--band);color:var(--ink);font-family:var(--sans);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased;margin:0}
 /* The top safe area (18 Nov 2026): where the page is drawn under the status bar (viewport-fit=cover: the iPhone and
    Apple Watch app, a site saved to the home screen), the page starts below it, and a strip in the hero's navy (the
    site's theme-color) covers the status bar while the page scrolls under it. In a browser tab both are 0: no change. */
@@ -369,7 +369,7 @@ html.in-app .hero{display:none}
 .board.browsing{filter:saturate(.85)}
 .evalrow{display:flex;align-items:center;gap:8px}.evalrow .evalbar{flex:1;margin-top:10px}.evalrow #o-evaltxt{margin-top:10px;min-width:3em;text-align:right}
 .evalrow .evalbar[hidden]+#o-evaltxt{display:none}
-.gown{margin:2px 2px 6px;align-items:center}.gdel{cursor:pointer}.gdel:hover{background:var(--bad-soft);color:var(--bad)}
+.gown{margin:2px 2px 6px;align-items:center}.gownrow{position:relative}.gownrow .gdelgap{width:30px}.gownrow .gdel{position:absolute;right:11px;top:50%;transform:translateY(-50%);border:0;font:inherit;cursor:pointer}.gdel{cursor:pointer}.gdel:hover{background:var(--bad-soft);color:var(--bad)}
 
 /* Players */
 .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.ptxt{margin:4px 0 8px;line-height:1.7}
@@ -429,7 +429,7 @@ body.no-coords .coord{display:none}body.no-last .sq.last{background:none}body.no
 .drill.newpos{border-style:dashed}
 
 /* captured pieces beside the opening board (Settings: Show captured pieces) */
-.capline{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-height:20px;margin:2px 0}.capline .pc{position:relative;inset:auto;display:inline-block;width:18px;height:18px;margin-right:-4px}.capline .capdiff{margin-left:8px;font-size:13px;color:var(--muted)}
+.capline{display:flex;flex-wrap:wrap;align-items:center;gap:0;min-height:20px;margin:2px 0}.capline .pc{position:relative;inset:auto;display:inline-block;width:18px;height:18px;margin-right:-4px}.capline .capdiff{margin-left:8px;font-size:.8125rem;color:var(--muted)}
 .skiprow{margin-top:8px}.skiprow .btn{margin:2px}
 /* Settings in the top nav: a clearly visible, 44 px tap target; labelled on wide screens */
 
