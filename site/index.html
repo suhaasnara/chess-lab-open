@@ -39,6 +39,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <script src="js/textsize.js?v=__V__"></script>
 </head>
 <body>
+<a class="skip" id="skip" href="#main">Skip to content</a>
 
 <header class="hero">
   <div class="inner">
@@ -53,7 +54,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 
-<main class="inner">
+<main class="inner" id="main" tabindex="-1">
 <noscript><p class="card" style="margin-top:16px">Think Ahead runs in your browser and needs JavaScript: turn it on for this site to train here.</p></noscript>
 <h1 class="sr-only" id="view-title"></h1>
 

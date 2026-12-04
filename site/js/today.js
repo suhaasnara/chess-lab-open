@@ -173,7 +173,7 @@ function draw(fresh){
   const nd=(Store.get('adrills')||[]).length;
   $('td-cards').innerHTML=(nd?'':'<div class="card watoday tdgames" id="td-games"><div class="wthead"><span class="label">Your games</span></div><p class="tdgames-p">Type your Lichess or Chess.com username: you get a report card, and drills from your own mistakes that join this session.</p><span class="btns"><a class="btn sm primary" href="#analyze?focus=user" id="td-analyze">Analyze my games</a></span></div>')+cards(list);
   el.innerHTML=rows.map(it=>{ const b=badge(it); return TV.row({badge:b.b,badgeTitle:b.t,title:esc(it.title)+(it.done?' <span class="tag conv">Done</span>':''),meta:`<span class="src">${KIND[it.kind]}</span> · ${esc(it.meta)}`,
-    right:TV.dots([[it.done?'good':'',it.done?'Done today':'Not done yet']]),cls:it.done?'done':'',data:{k:keyOf(it)}}) }).join('');
+    right:TV.dots([[it.done?'good':'','Today']]),cls:it.done?'done':'',data:{k:keyOf(it)}}) }).join('');
   el.classList.toggle('isempty',!rows.length);
   if(!rows.length) el.innerHTML='<p class="empty">'+((TacticsTab.lib||[]).length?'Nothing to play here today.':'Loading the puzzles…')+'</p>';
   /* on opening Today, only a drill or puzzle goes on the board by itself: the opening trainer would start the 6 MB book

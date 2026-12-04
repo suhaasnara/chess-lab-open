@@ -25,6 +25,12 @@ input[type=radio],input[type=checkbox],input[type=range]{accent-color:var(--prim
 /* Header and section menu */
 /* 27 Nov 2026 (Navy & Maple, modernised): the header sits on the page with a knight tile beside the name (was a navy band) */
 .hero{background:var(--bg);color:var(--ink)}
+/* Accessibility 5 (4 Dec 2026, roadmap CLR-293): Today's page heading is the hero's h1 while the hero shows, else the
+   hidden view title; a skip link, shown only when it has the keyboard focus */
+html:not(.in-app) body:not(.welcomed)[data-view=today] #view-title{display:none}
+.skip{position:absolute;left:8px;top:-100px;z-index:100;background:var(--surface);color:var(--blue);border:2px solid var(--blue);border-radius:var(--radius);padding:8px 14px;font-weight:600}
+.skip:focus{top:calc(8px + env(safe-area-inset-top,0px))}
+main:focus{outline:none}
 /* The intro header is for the landing page only; the other tabs start straight at the menu. */
 body[data-view]:not([data-view=today]) .hero{display:none}
 .hero .inner{padding-block:28px 14px}
