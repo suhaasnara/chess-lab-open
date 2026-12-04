@@ -26,8 +26,14 @@ window.Book=(()=>{
   const loading={};       /* level -> promise */
   const cache=new Map();  /* key: posId|level -> rows */
   const load=(url)=>fetch(url).then(r=>{ if(!r.ok) throw new Error(url+': '+r.status); return r.json() });
-  const namesP=load('data/openings.json').then(j=>{NAMES=j}).catch(()=>{NAMES={}});
-  const demoP=load('data/demo-book.json').then(j=>{DEMO=j}).catch(()=>{DEMO={}});
+  /* the opening names (270 KB) and the demo book (200 KB) load the first time a page needs them, not on every visit
+     (Lighter first load, 3 Dec 2026): Openings, Analyze, Players and Guess the move ask through warm() / moves() */
+  let namesP=null, demoP=null;
+  function warm(){
+    if(!namesP) namesP=load('data/openings.json').then(j=>{NAMES=j}).catch(()=>{NAMES={}});
+    if(!demoP) demoP=load('data/demo-book.json').then(j=>{DEMO=j}).catch(()=>{DEMO={}});
+    return Promise.all([namesP,demoP]);
+  }
   function staticBook(level){
     const lv=LEVELS[level]?level:'masters';
     if(!loading[lv]) loading[lv]=load(LEVELS[lv].file).then(j=>{STATIC[lv]=j}).catch(()=>{STATIC[lv]=null});
@@ -49,7 +55,7 @@ window.Book=(()=>{
      Returns {total, rows:[{uci,san?,games,w,d,b,share}], source, demo?} or null when nothing covers it. */
   async function moves(fen,level='masters'){
     const lv=LEVELS[level]?level:'masters';
-    await Promise.all([namesP,demoP,staticBook(lv)]);
+    await Promise.all([warm(),staticBook(lv)]);
     const k=key(fen)+'|'+lv;
     if(cache.has(k)) return cache.get(k);
     let out=null;
@@ -79,7 +85,7 @@ window.Book=(()=>{
   }
   /* The name of the opening on the board: the last named position reached. */
   function nameOf(fens){
-    if(!NAMES) return null;
+    if(!NAMES){ warm(); return null }
     let best=null;
     for(const f of fens){ const n=NAMES[posId(normKey(f))]; if(n) best=n }
     return best; /* [eco, name] */
@@ -90,5 +96,5 @@ window.Book=(()=>{
     /* 'ready', 'failed' (the file didn't load: named lines instead) or 'pending' (it loads when a line starts) */
     state:lv=>{ const v=STATIC[LEVELS[lv]?lv:'masters']; return v?'ready':v===null?'failed':'pending' },
     get hasStatic(){return !!STATIC.masters},
-    ready:()=>Promise.all([namesP,demoP,staticBook('masters')])};
+    warm,ready:()=>Promise.all([warm(),staticBook('masters')])};
 })();

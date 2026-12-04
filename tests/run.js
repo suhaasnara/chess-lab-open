@@ -658,6 +658,8 @@ section('t21: Endgames — tablebase grading, mistakes, take back, live fallback
   assert(E.data&&E.data.positions.length===2,'the endgame set loads');
   assert(w.document.querySelectorAll('#eg-list .drill').length===2&&/King and pawn/.test(w.document.getElementById('eg-list').textContent),'the list shows positions under their group');
   E.load(E.byId('t-kp'));
+  assert(/Loading the endgame/.test(w.document.getElementById('eg-status').textContent)&&!E.byId('t-kp').nodes,'the list comes without the trees; the first ending played loads them');
+  await E.ensure();
   assert(/White to play and win/.test(w.document.getElementById('eg-status').textContent),'the goal is stated');
   await E.userMove('e4','e5'); await sleep(400);
   assert(E.state.hist.length===2&&E.state.hist[0].gr==='best'&&E.state.hist[1].u==='e8f8','the best move is graded from the stored tree and the stored reply is played');

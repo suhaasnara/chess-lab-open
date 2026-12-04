@@ -178,6 +178,7 @@ async function waitFor(page,fn,arg,ms=20000){ try{ await page.waitForFunction(fn
   await go('endgames');
   await waitFor(page,()=>!!EndgamesTab.data&&EndgamesTab.data.positions.length,null,20000);
   await page.click('#eg-next'); await sleep(200);
+  await waitFor(page,()=>EndgamesTab.state.phase==='play'&&!!EndgamesTab.state.cur.nodes,null,20000);   /* the trees load with the first ending played */
   const emv=await page.evaluate(()=>{ const S=EndgamesTab.state; const n=S.cur.nodes&&S.cur.nodes[normKey(S.g.fen())]; const s=n&&(n.b||n.w||n.d)||S.cur.line[0]; const u=s.split(' ')[0]; return [u.slice(0,2),u.slice(2,4)] });
   await tap('eg-board',emv[0],emv[1]);
   check('Endgames: a move is graded and the defence replies',await waitFor(page,()=>EndgamesTab.state.hist.length>=2||EndgamesTab.state.phase==='done',null,20000),await page.evaluate(()=>document.getElementById('eg-status').textContent.slice(0,100)));

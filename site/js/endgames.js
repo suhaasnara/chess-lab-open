@@ -7,7 +7,7 @@
 'use strict';
 (function(){
 const DAY=864e5, REVIEW=[3,7,21];
-let board=null, DATA=null, endbar=null, H=null;   /* H: Today, when it hosts this panel */
+let board=null, DATA=null, endbar=null, H=null, FULLP=null, FULLFAIL=false, WAIT=0;   /* H: Today, when it hosts this panel */
 const S={cur:null,g:null,hist:[],phase:'idle',busy:false,me:'w',moves:0,grades:[],assisted:false,sol:null,view:0,group:'all',src:''};
 const prog=()=>Store.get('endgame-progress')||{};
 const U=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});
@@ -120,8 +120,26 @@ async function liveLine(z){ const g=new Chess(z.fen), out=[];
 function look(d){ if(!S.cur||!S.hist.length||S.busy) return false; const n=S.hist.length; let k=(S.look==null?n:S.look)+d; k=Math.max(0,Math.min(n,k)); S.look=k===n?null:k;
   const g=new Chess(S.cur.fen); let last=null; for(const h of S.hist.slice(0,k)){ const m=g.move(U(h.u)); if(m) last={from:m.from,to:m.to} }
   board.set(S.look==null?S.g:g,{last,locked:S.look!=null||S.phase!=='play'}); $('eg-step').hidden=S.look==null; if(S.look!=null) $('eg-step').textContent=`move ${k} of ${n} · → to come back` }
+/* Lighter first load (3 Dec 2026): the list (data/endgames-index.json, 18 KB) loads with the page, for Today and the
+   list; the tablebase trees (data/endgames.json, 590 KB) load the first time an ending is played or the tab is opened. */
+function ensure(){
+  return FULLP||(FULLP=fetch(Site.url('endgames')).then(r=>{ if(!r.ok) throw 0; return r.json() }).then(j=>{
+    if(!j||!Array.isArray(j.positions)) throw 0;
+    const by=new Map(j.positions.map(z=>[z.id,z.nodes]));
+    if(!DATA||DATA.failed){ DATA=j; mergeCustoms(); renderList() }
+    else for(const z of DATA.positions) if(!z.custom&&!z.nodes&&by.has(z.id)) z.nodes=by.get(z.id);
+    return true }).catch(()=>{ FULLP=null; FULLFAIL=true; return false }));
+}
 function load(z){
-  if(!z) return; if(endbar) endbar.hide();
+  if(!z) return;
+  if(z.custom||z.nodes||FULLFAIL) return start(z);
+  const t=++WAIT; if(endbar) endbar.hide();
+  S.cur=z; S.phase='loading'; S.busy=false; S.hist=[]; S.sol=null; S.look=null; S.g=new Chess(z.fen); S.me=S.g.turn();
+  board.set(S.g,{last:null,orient:S.me,locked:true}); status('','Loading the endgame…',''); renderList(); buttons();
+  ensure().then(()=>{ if(t===WAIT) start(z) });
+}
+function start(z){
+  WAIT++; if(endbar) endbar.hide();
   S.att=(S.att||0)+1;   /* an attempt: Retry or another ending drops a reply still coming (roadmap #274) */
   S.cur=z; S.look=null; S.g=new Chess(z.fen); S.hist=[]; { const sl=$('eg-readslot'); if(sl) sl.innerHTML='' } S.phase='play'; S.busy=false; S.me=S.g.turn(); S.moves=0; S.grades=[]; S.assisted=false; S.counted=false; S.sol=null; S.view=0;
   board.set(S.g,{last:null,orient:S.me,locked:false});
@@ -132,7 +150,7 @@ function load(z){
   renderMoves(); renderList(); buttons();
 }
 function buttons(){ const p=S.phase; $('eg-back').disabled=!S.hist.length||S.busy; $('eg-hint').disabled=p!=='play'||S.busy;
-  $('eg-sol').disabled=!S.cur; $('eg-prev').hidden=$('eg-fwd').hidden=$('eg-step').hidden=!S.sol }
+  $('eg-sol').disabled=!S.cur||p==='loading'; $('eg-prev').hidden=$('eg-fwd').hidden=$('eg-step').hidden=!S.sol }
 function renderMoves(){
   const el=$('eg-moves'); if(!S.cur){ el.innerHTML=''; return }
   const g=new Chess(S.cur.fen); const white=g.turn()==='w'; const out=[];
@@ -257,8 +275,9 @@ function init(){
   board=makeBoard($('eg-board'),{onMove:userMove});
   endbar=endBanner($('eg-board'),()=>next(),'Next endgame');
   board.set(new Chess('8/8/8/4k3/8/8/8/4K3 w - - 0 1'),{locked:true});
-  fetch(Site.url('endgames')).then(r=>{ if(!r.ok) throw 0; return r.json() }).then(j=>{ DATA=j; mergeCustoms(); renderList(); if(!S.cur&&DATA.positions.length) load(DATA.positions[0]) })   /* opens on the first ending, as Chess Lab does */
-    .catch(()=>{ DATA={groups:[],positions:[],failed:true}; renderList() });
+  const first=()=>{ if(!S.cur&&DATA&&DATA.positions.length&&document.body.dataset.view==='endgames') load(DATA.positions[0]) };   /* opens on the first ending, as Chess Lab does */
+  fetch(Site.url('endgamesIndex')).then(r=>{ if(!r.ok) throw 0; return r.json() }).then(j=>{ if(!j||!Array.isArray(j.positions)) throw 0; if(!DATA||DATA.failed){ DATA=j; mergeCustoms(); renderList() } first() })
+    .catch(()=>ensure().then(ok=>{ if(!ok&&!DATA){ DATA={groups:[],positions:[],failed:true}; renderList() } first() }));
   $('eg-back').addEventListener('click',takeBack);
   $('eg-hint').addEventListener('click',hint);
   $('eg-sol').addEventListener('click',solution);
@@ -273,6 +292,6 @@ function init(){
     ArrowRight:['Forward a move',()=>{ if(S.sol){ S.view++; endbar.hide(); showSol(); return } return look(1) }],
     b:['Take back your move (and the reply)',()=>takeBack()], h:['Hint',()=>hint()], n:['Next ending',()=>next()], f:['Flip the board',()=>board.flip()]});
 }
-window.EndgamesTab={init,host:h=>{ H=h||null },flip:()=>board.flip(),saveCustomPos,customs,deleteCustomPos,liveLine,load,userMove,takeBack,finish,hint,solution,next,pickToday,stats,offline:false,onFinish:null,
+window.EndgamesTab={init,ensure,show:()=>{ ensure(); if(!S.cur&&DATA&&DATA.positions.length) load(DATA.positions[0]) },host:h=>{ H=h||null },flip:()=>board.flip(),saveCustomPos,customs,deleteCustomPos,liveLine,load,userMove,takeBack,finish,hint,solution,next,pickToday,stats,offline:false,onFinish:null,
   get state(){return S},get data(){return DATA},byId:id=>DATA&&DATA.positions.find(z=>z.id===id)};
 })();

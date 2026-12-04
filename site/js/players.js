@@ -163,6 +163,7 @@ function drawExplorer(){
   S.board.set(g,{last:last?{from:last.from,to:last.to}:null,orient:S.orientSet?S.board.orient:(S.color==='w'?'b':'w')});
   const fens=[], walk=new Chess(); fens.push(walk.fen()); for(const s of S.line){ if(!walk.move(s)) break; fens.push(walk.fen()) }
   const nm=window.Book&&Book.nameOf(fens);
+  if(window.Book&&!S.namesAsked){ S.namesAsked=true; Book.warm().then(()=>{ if(S.board&&S.pid) drawExplorer() }) }   /* the opening names load on first use */
   $('p-line').textContent=(S.line.length?lineText(S.line):'Starting position')+(nm?'  ·  '+nm[1]:'');
   /* each move's opening name: the name reached after it, when it adds one */
   const after=uci=>{ if(!window.Book) return ''; const x=new Chess(fen); const m=x.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||'q'}); if(!m) return '';

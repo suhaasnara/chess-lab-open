@@ -40,6 +40,7 @@ const waitFor=async(page,fn,arg,ms=20000)=>{ try{ await page.waitForFunction(fn,
   /* ---------- item 1: Endgames ---------- */
   { const page=await open(1440,900,'#endgames');
     await waitFor(page,()=>window.EndgamesTab&&EndgamesTab.data&&document.querySelectorAll('#eg-list .drill').length>30);
+    await page.evaluate(()=>EndgamesTab.ensure());
     for(const [id,name] of [['kqk','Queen mate'],['krk','Rook mate'],['kbbk','Two bishops'],['kbnk','Bishop and knight'],['kbnk2','Bishop and knight (2)']]){
       await page.evaluate(i=>EndgamesTab.load(EndgamesTab.byId(i)),id); await sleep(150);
       await page.click('#eg-sol'); await sleep(250);
@@ -58,6 +59,7 @@ const waitFor=async(page,fn,arg,ms=20000)=>{ try{ await page.waitForFunction(fn,
     check('…and every move of the stored line is graded best',hist.every(g=>g==='best'),hist.join(','));
     await shot(page,'1-endgame-mate-laptop');
     const ph=await open(390,844,'#endgames'); await waitFor(ph,()=>window.EndgamesTab&&EndgamesTab.data);
+    await ph.evaluate(()=>EndgamesTab.ensure());
     await ph.evaluate(()=>EndgamesTab.load(EndgamesTab.byId('krk'))); await sleep(200); await ph.click('#eg-sol'); await sleep(300); await shot(ph,'1-endgame-solution-phone');
     await ph.context().close(); await page.context().close(); }
 

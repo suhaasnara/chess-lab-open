@@ -43,6 +43,9 @@ async function makePage(opts={}){
   w.fetch=async(url,init)=>{
     url=String(url);
     if(opts.fetch){ const r=await opts.fetch(url,init); if(r) return r }
+    /* a test that serves its own data/endgames.json gets the list made from it (the page loads the list first, 3 Dec 2026) */
+    if(opts.fetch&&/data\/endgames-index\.json/.test(url)){ const r=await opts.fetch(url.replace('endgames-index.json','endgames.json'),init);
+      if(r){ if(!r.ok) return r; const j=await r.json(); return okJson({...j,positions:(j.positions||[]).map(({nodes,...z})=>z)}) } }
     if(/data\/(masters|club\/b\d\d)\.json/.test(url)){
       if(opts.noBooks) return {ok:false,status:404,json:async()=>{throw new Error('404')},text:async()=>''};
       return okJson(staticBook(w));
@@ -67,7 +70,7 @@ async function makePage(opts={}){
   /* The engine: never a real worker in jsdom. Tests pass their own analyse. */
   w.SharedEngine.start=()=>{};
   w.SharedEngine.analyse=opts.analyse||(async()=>null);
-  await w.Book.ready();
+  if(!opts.cold) await w.Book.ready();   /* cold: as a first visit, nothing loaded ahead (t171) */
   return {dom,w};
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

@@ -325,7 +325,7 @@ NAME_ALLOW = {
         '4d8aaa64f68587b18e27604cd3d3b67aaa66342ef33df2ae755b5524e84cb3d5',
     ],
     # an ordinary chess word in the endgame texts
-    r'(^|/)data/endgames\.json$|(^|/)tools/endgame_positions\.json$': [
+    r'(^|/)data/endgames(-index)?\.json$|(^|/)tools/endgame_positions\.json$': [
         '4d8aaa64f68587b18e27604cd3d3b67aaa66342ef33df2ae755b5524e84cb3d5',
     ],
     # a public YouTube channel among the starter videos

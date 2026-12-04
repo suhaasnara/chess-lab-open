@@ -126,7 +126,7 @@ module.exports=async H=>{
   {
     const {w}=await makePage();
     const E=w.EndgamesTab; for(let i=0;i<50&&!E.data;i++) await sleep(20);
-    const z=E.data.positions[0]; E.load(z);
+    const z=E.data.positions[0]; E.load(z); await E.ensure();   /* the trees load with the first ending played */
     await E.solution();
     const r=(w.Store.get('endgame-progress')||{})[z.id];
     assert(r&&r.ok===false&&r.okN===0,'the Solution before a move records a miss (nothing was recorded, so it never came back tomorrow)');
@@ -301,5 +301,26 @@ module.exports=async H=>{
     assert(hosts.length>=3&&hosts.every(h=>csp.includes(h)),'every service the code fetches is in connect-src ('+hosts.join(' ')+')');
     assert(!/https:\/\/(unpkg|cdnjs)/.test(src+csp)&&/'wasm-unsafe-eval'/.test(csp)&&/worker-src 'self' blob:/.test(csp),'no CDN anywhere; the engine worker and its WebAssembly are allowed');
     assert(/<meta name="referrer" content="strict-origin-when-cross-origin">/.test(html)&&/<title>Think Ahead: a free chess trainer/.test(html),'a referrer policy, and a title that says what the site is');
+  }
+
+  section('t171: lighter first load: Today fetches no opening names, demo book or endgame trees; each page loads its own');
+  {
+    const fs=require('fs'), path=require('path');
+    const full=JSON.parse(fs.readFileSync(path.join(__dirname,'../site/data/endgames.json'),'utf8'));
+    const idx=JSON.parse(fs.readFileSync(path.join(__dirname,'../site/data/endgames-index.json'),'utf8'));
+    const strip=d=>JSON.stringify({...d,positions:d.positions.map(({nodes,...z})=>z)});
+    assert(strip(full)===JSON.stringify(idx)&&idx.positions.every(z=>!z.nodes),'data/endgames-index.json is endgames.json without the trees (rebuild both with tools/build_endgames.py)');
+    const asked=[];
+    const {w}=await makePage({cold:true,fetch:async url=>{ asked.push(url); return null }});
+    await sleep(120);
+    const got=f=>asked.some(u=>u.includes(f));
+    assert(!got('data/openings.json')&&!got('data/demo-book.json')&&got('data/endgames-index.json')&&w.EndgamesTab.data.positions.every(z=>!z.nodes),'a first visit to Today asks for the endgame list only ('+asked.filter(u=>/data\//.test(u)).join(' ')+')');
+    assert(w.EndgamesTab.pickToday()&&w.EndgamesTab.byId(w.EndgamesTab.pickToday()).title,'Today still picks its endgame, from the list');
+    w.location.hash='#endgames'; await sleep(150);
+    const z=w.EndgamesTab.state.cur;
+    assert(z&&z.nodes&&w.EndgamesTab.state.phase==='play','opening Endgames loads the trees and the first ending is played from them');
+    w.location.hash='#players'; await sleep(80);
+    assert(got('data/openings.json')&&got('data/demo-book.json'),'a page that names openings loads the names');
+    assert(w.Book.nameOf([new w.Chess().fen(),(()=>{ const g=new w.Chess(); g.move('e4'); g.move('e5'); g.move('Nf3'); g.move('Nc6'); g.move('Bb5'); return g.fen() })()]),'… and names a position once they are in');
   }
 };
