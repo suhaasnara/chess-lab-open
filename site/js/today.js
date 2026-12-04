@@ -86,6 +86,7 @@ function streak(all,done){
   const s=Store.get('today-streak')||{n:0,last:null};
   if(all&&done===all&&s.last!==dayKey()&&planReady()){
     s.n=s.last===yesterday()?s.n+1:1; s.last=dayKey(); Store.put('today-streak',s);
+    if(window.Native&&Native.sessionDone) Native.sessionDone();   /* in the app: a good moment to ask for a rating (roadmap #481) */
   }
   return s.last===dayKey()||s.last===yesterday()?s.n:0;
 }

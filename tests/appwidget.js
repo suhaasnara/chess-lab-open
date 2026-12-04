@@ -16,7 +16,7 @@ module.exports=async H=>{
         LocalNotifications:{checkPermissions:call('LN','check',{display:'granted'}),requestPermissions:call('LN','request',{display:'granted'}),schedule:call('LN','schedule'),cancel:call('LN','cancel'),addListener:()=>{}},
         WatchBridge:{status:call('WB','status',{device:'phone',paired:false,installed:false}),getPending:call('WB','getPending',{results:[]}),ack:call('WB','ack',{}),sendState:call('WB','sendState',{sent:false}),
           setGlance:call('WB','setGlance',{written:true,changed:true}),incoming:call('WB','incoming',()=>{ const r={items}; items=[]; return r }),
-          share:call('WB','share',{shared:true}),addListener:(e,f)=>{ (w.__on=w.__on||{})[e]=f }}}};
+          share:call('WB','share',{shared:true}),...(opts.noNew?{}:{saveTo:call('WB','saveTo',{saved:true,folder:'iCloud Drive'}),requestReview:call('WB','requestReview',{})}),addListener:(e,f)=>{ (w.__on=w.__on||{})[e]=f }}}};
       w.__push=x=>{ items=items.concat(x) };
     };
   }
@@ -122,4 +122,33 @@ module.exports=async H=>{
     $a('pl-share').click(); await sleep(20);
     const s=calls(log,'WB','share').pop();
     assert(s&&/^think-ahead-game-\d{4}-\d\d-\d\d\.pgn$/.test(s[2].name)&&/\[Event "Think Ahead: Play"\]/.test(s[2].text)&&/1\. e4 e5 0-1/.test(s[2].text),'the share sheet gets the game as think-ahead-game-<day>.pgn: '+(s&&s[2].name)); }
+
+  section('t172: Back up now, then a copy where you choose (iOS\'s Save to sheet: iCloud Drive; roadmap #199)');
+  { const log=[]; const {w}=await makePage({beforeLoad:app(log,{seed:{'tactics-progress':{a1:{ok:true,t:Date.now()}}}})}); await sleep(80);
+    assert(!w.Native.app||typeof w.Native.backupNow==='function','backupNow is there');
+    await w.Native.backupNow(); const s=calls(log,'WB','saveTo').pop();
+    assert(s&&s[2].name==='Think Ahead backup.json'&&JSON.parse(s[2].text)['tactics-progress'],'the Save to sheet gets the backup by its usual name, with the progress in it');
+    const log2=[]; const {w:w2}=await makePage({beforeLoad:app(log2)}); await sleep(80);
+    await w2.Native.backupNow();
+    assert(!calls(log2,'WB','saveTo').length,'no progress yet: nothing to save, no sheet');
+    const log3=[]; const {w:w3}=await makePage({beforeLoad:app(log3,{noNew:true,seed:{'tactics-progress':{a1:{ok:true,t:Date.now()}}}})}); await sleep(80);
+    await w3.Native.backupNow();
+    assert(!calls(log3,'WB','saveTo').length,'an older app without saveTo: just the usual backup'); }
+
+  section('t173: an App Store rating is asked for after the 5th day whose Today session got done (roadmap #481)');
+  { const log=[]; const {w}=await makePage({beforeLoad:app(log)}); await sleep(80);
+    const real=w.Date.now.bind(w.Date); let shift=0; w.Date.now=()=>real()+shift;
+    const day=n=>{ shift=n*DAY };
+    const asked=[];
+    for(let n=0;n<5;n++){ day(n); asked.push(w.Native.sessionDone()); asked.push(w.Native.sessionDone()) }
+    assert(JSON.stringify(asked)==='[false,false,false,false,false,false,false,false,true,false]','one count a day; asked on the 5th day, once: '+JSON.stringify(asked));
+    await sleep(1700);
+    assert(calls(log,'WB','requestReview').length===1,'… a moment later, iOS is asked to show the prompt');
+    day(60); const a60=w.Native.sessionDone(); day(130); const a130=w.Native.sessionDone();
+    assert(a60===false&&a130===true,'not again within 120 days; again after');
+    const {w:w2}=await makePage(); 
+    assert(w2.Native.sessionDone()===false,'on the website: never');
+    const log3=[]; const {w:w3}=await makePage({beforeLoad:app(log3,{noNew:true})}); await sleep(80);
+    for(let n=0;n<6;n++){ const r=w3.Date.now; w3.Date.now=()=>r.call(w3.Date)+n*DAY; w3.Native.sessionDone(); w3.Date.now=r }
+    assert(!calls(log3,'WB','requestReview').length,'an older app without requestReview: never'); }
 };
