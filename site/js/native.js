@@ -77,6 +77,18 @@ Native.start({
     {label:'Add to Guess the move',open:(text,name)=>{ location.hash='#guess'; GtmTab.addPgn(text,name) }}],
   reminder:[{k:'drills',one:'drill',many:'drills',hash:'#drills'},{k:'blind',one:'Blind tactic',many:'Blind tactics',hash:'#blind'},
     {k:'endgames',one:'endgame',many:'endgames',hash:'#endgames'},{k:'blundercheck',one:'Blunder check',many:'Blunder checks',hash:'#blundercheck'}],
+  /* the puzzle widget (roadmap #479): Today's first puzzle not yet solved, as stored (the app plays the setup move);
+     a tap on it opens that puzzle in Tactics, as Today's own row does */
+  puzzle:()=>{ if(!window.TodayTab) return null;
+    const it=TodayTab.items().find(x=>x.kind==='puzzle'&&!x.done), z=it&&it.obj; if(!z||!z.fen) return null;
+    const p={id:z.id,fen:z.fen,title:it.title};
+    if(z.pre!==false&&Array.isArray(z.moves)&&z.moves.length>1) p.pre=z.moves[0];
+    if(z.rating) p.rating=z.rating;
+    return p },
+  openPuzzle:id=>{ const find=()=>(TacticsTab.lib||[]).find(x=>x.id===id);
+    const go=z=>{ if(!z){ location.hash='#today'; return } location.hash='#tactics'; setTimeout(()=>TacticsTab.load(z),30) };
+    if(find()) return go(find());
+    Promise.resolve(TodayTab.loadPuzzles()).then(()=>find()?find():Promise.resolve(TacticsTab.ensure()).then(find)).then(go,()=>go(null)) },
   welcome:d=>['Everything works offline.',`Your progress stays on this ${d.name}${d.watch?' (and your Apple Watch)':''} and is backed up in Files.`,
     'Nothing is sent anywhere, except what you fetch yourself: your games from Lichess or Chess.com.'],
   /* one welcome (26 Nov 2026, roadmap #288): the lines go into Today's "New here?" card, when it is showing, instead of a
