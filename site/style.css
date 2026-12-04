@@ -732,3 +732,6 @@ html.on-ipad #h-watch{display:none}   /* Help's Apple Watch answer: the watch pa
   background:var(--white);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--error);border-radius:var(--radius);padding:10px 12px;box-shadow:0 6px 20px rgba(19,40,74,.18)}
 .storefull[data-kind="freed"]{border-left-color:var(--blue)}
 .storefull p{margin:0;font-size:.9rem;flex:1}.storefull[hidden]{display:none}
+/* Dynamic Type (js/textsize.js, iOS only): the text grows with iOS's setting, but a phone's tab bar keeps its 17px size,
+   so all six tabs stay on one screen (an iPhone SE at 21px scrolled them) */
+@media (max-width:480px){html.dt nav.tabs a,html.dt nav.tabs .xtab{font-size:min(.84rem,14.3px)}}
