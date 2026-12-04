@@ -61,16 +61,20 @@ module.exports=async H=>{
     const {w}=await makePage();
     w.URL.createObjectURL=()=>'blob:sf';
     let goes=0;
-    w.Worker=class{ postMessage(m){ const say=l=>setTimeout(()=>this.onmessage&&this.onmessage({data:l}),1);
+    /* The stand-in worker answers in microtasks, which always run before any timer, so the 500 ms limit below can
+       never cut the search short however busy the machine is (roadmap CLR-535: with timers, a blocked event loop let
+       the limit fire before a nested bestmove timer, the answer came back partial and uncached, and goes was 2) */
+    w.Worker=class{ postMessage(m){ const say=l=>queueMicrotask(()=>this.onmessage&&this.onmessage({data:l}));
         if(m==='uci') say('uciok');
         else if(/^go /.test(m)){ goes++; say('info depth 7 multipv 1 score cp 20 pv e2e4'); say('info depth 8 multipv 1 score cp 25 nodes 900 pv e2e4 e7e5 g1f3 b8c6');
-          say('info depth 8 multipv 2 score mate 3 pv d2d4 d7d5'); setTimeout(()=>say('bestmove e2e4 ponder e7e5'),2) } }
+          say('info depth 8 multipv 2 score mate 3 pv d2d4 d7d5'); say('bestmove e2e4 ponder e7e5') } }
       terminate(){} };
     const E=w.EngineKit.create([['Test','sf.js',null,1000]]);
     const a=await E.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',8,2,500);
     assert(a.length===2&&a[0].uci==='e2e4'&&a[0].cp===0.25&&a[0].mate===null&&a[1].uci==='d2d4'&&a[1].mate===3,'uci, cp and mate are what they were (every caller is unchanged)');
     assert(a[0].pv.join(' ')==='e2e4 e7e5 g1f3 b8c6'&&a[1].pv.join(' ')==='d2d4 d7d5','each line now carries its whole pv, the deepest one printed');
     const b=await E.analyse('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',8,2,500);
+    assert(!a.partial,'the first search finished (not cut by the time limit), so it may be cached');
     assert(goes===1&&b[0].pv.length===4,'a cached answer has it too, and no second search');
   }
 

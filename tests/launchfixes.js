@@ -71,9 +71,9 @@ module.exports=async H=>{
     let mode='answer', broken=false;
     w.URL.createObjectURL=()=>'blob:sf';
     w.Worker=class{ constructor(){ if(broken) throw new Error('no worker') }
-      postMessage(m){ const say=l=>setTimeout(()=>this.onmessage&&this.onmessage({data:l}),1);
+      postMessage(m){ const say=l=>queueMicrotask(()=>this.onmessage&&this.onmessage({data:l}));   /* before any timer: no race with the 5 ms limit (CLR-535) */
         if(m==='uci') say('uciok');
-        else if(/^go /.test(m)&&mode==='answer'){ say('info depth 8 multipv 1 score cp 25 pv e2e4'); setTimeout(()=>say('bestmove e2e4'),2) } }
+        else if(/^go /.test(m)&&mode==='answer'){ say('info depth 8 multipv 1 score cp 25 pv e2e4'); say('bestmove e2e4') } }
       terminate(){} };
     const E=w.EngineKit.create([['Test','sf.js',null,1000]]);
     const a1=await E.analyse('8/8/8/4k3/8/8/8/4K3 w - - 0 1',8,1,5);
