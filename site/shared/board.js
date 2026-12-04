@@ -8,6 +8,8 @@
        getState() -> {g, can(), sel(), setSel(sq), redraw()}; onMove(from, to, promo) gets a legal move
        (promo = 'q' when the move promotes; the site may ask which piece). input() -> 'both' | 'click' | 'drag'
        (Settings → Move input on the private site; Open has no setting yet, so 'both').
+   Board.speak(move) -> words for a screen reader ("White: knight to f3, check"); Board.say(text) puts text in the page's
+   one polite live region (#board-live). Keyboard: see bind (arrows, Enter / Space, Escape on a focused square).
    makeBoard(el, opts) -> {set(game,{last,orient,locked,keepHint}), lock(on), setHint(sq,to), flip(), flash(squares,tone), orient, render}
    endBanner(boardEl, onNext, label) -> {show(tone,text), hide(), shown, text}: the result strip under a board
    Board.promoFor(from, to, promo, expected) -> the expected move's piece when it promotes on those squares, else promo.
@@ -16,16 +18,24 @@
    site's Settings: sound (true/false), anim (none/fast/normal/slow). makeBoard runs BoardFX after every redraw. */
 window.Board=(()=>{
   const FILES='abcdefgh', NAME={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+  /* The squares are made once and then updated in place (3 Dec 2026, roadmap #293: the board was rebuilt on every draw,
+     so a square that had the keyboard's focus was thrown away and the focus fell back to the page). A board with
+     o.kbd (makeBoard, when the page takes moves) is one Tab stop: the square under the keyboard cursor (el._cur) has
+     tabindex 0, the others -1, and the arrow keys move between them (bind). */
   function draw(el,g,o={}){
-    el.innerHTML='';
-    if(!g) return;
+    if(!g){ el.innerHTML=''; return }
     const orient=o.orient||'w', sel=o.sel||null, last=o.last||null;
     const legal=sel?g.moves({square:sel,verbose:true}):[];
+    let cells=[...el.children].filter(n=>n.classList&&n.classList.contains('sq'));
+    if(cells.length!==64){ el.innerHTML=''; cells=[]; for(let i=0;i<64;i++){ const d=document.createElement('div'); el.appendChild(d); cells.push(d) } }
+    const act=document.activeElement, had=cells.includes(act)?act.dataset.sq:null;
+    if(o.kbd&&!/^[a-h][1-8]$/.test(el._cur||'')) el._cur=(last&&last.to)||(orient==='w'?'e1':'e8');
     for(let r=0;r<8;r++) for(let c=0;c<8;c++){
       const file=orient==='w'?c:7-c, rank=orient==='w'?7-r:r;
       const sq=FILES[file]+(rank+1);
-      const d=document.createElement('div');
+      const d=cells[r*8+c]; d.textContent='';
       d.className='sq '+((file+rank)%2?'l':'d'); d.dataset.sq=sq; d.setAttribute('role',o.role||'button');
+      if(o.kbd) d.tabIndex=sq===el._cur?0:-1; else d.removeAttribute('tabindex');
       if(last&&(last.from===sq||last.to===sq)) d.classList.add('last');
       if(sel===sq) d.classList.add('sel');
       if(o.hint===sq) d.classList.add('hint');
@@ -34,12 +44,34 @@ window.Board=(()=>{
       const p=g.get(sq);
       if(p&&p.color===g.turn()) d.classList.add('mine');
       if(p&&p.color===orient) d.classList.add('own');   // your side's pieces (the board's bottom side), even while the reply is coming: shared.css
-      if(p){ const s=document.createElement('span'); s.className='pc '+p.color+p.type.toUpperCase(); d.appendChild(s); d.setAttribute('aria-label',sq+' '+(p.color==='w'?'white ':'black ')+NAME[p.type]) }
-      else d.setAttribute('aria-label',sq);
-      if(r===7){ const k=document.createElement('span'); k.className='coord f'; k.textContent=FILES[file]; d.appendChild(k) }
-      if(c===7){ const k=document.createElement('span'); k.className='coord r'; k.textContent=rank+1; d.appendChild(k) }
-      el.appendChild(d);
+      let label=sq;
+      if(p){ const s=document.createElement('span'); s.className='pc '+p.color+p.type.toUpperCase(); d.appendChild(s); label+=' '+(p.color==='w'?'white ':'black ')+NAME[p.type] }
+      if(sel===sq) label+=', picked up'; else if(t) label+=t.captured?', capture here':', move here';
+      d.setAttribute('aria-label',label);
+      if(r===7){ const k=document.createElement('span'); k.className='coord f'; k.textContent=FILES[file]; k.setAttribute('aria-hidden','true'); d.appendChild(k) }
+      if(c===7){ const k=document.createElement('span'); k.className='coord r'; k.textContent=rank+1; k.setAttribute('aria-hidden','true'); d.appendChild(k) }
     }
+    if(had){ const n=cells.find(x=>x.dataset.sq===had); if(n&&n!==act) n.focus({preventScroll:true}) }   // a flip moves the square: the focus follows it
+    if(window.Shapes&&Shapes.state&&Shapes.state(el)) Shapes.draw(el);   // the squares stay, so Shapes' observer doesn't see a redraw
+  }
+  /* Spoken words for a move (chess.js verbose move), for screen readers: "White: knight takes f3, check". */
+  function speak(m){
+    if(!m||!m.to) return '';
+    const s=m.san||'', k=m.piece==='k'&&m.from&&m.from[0]==='e'&&/[cg]/.test(m.to[0]); let t;
+    if(/^O-O-O/.test(s)||k&&m.to[0]==='c') t='castles long'; else if(/^O-O/.test(s)||k) t='castles short';
+    else t=(NAME[m.piece]||'')+(m.captured?' takes ':' to ')+m.to+(m.promotion?', promotes to '+NAME[m.promotion]:'');
+    if(s.includes('#')) t+=', checkmate'; else if(s.includes('+')) t+=', check';
+    return (m.color==='b'?'Black: ':'White: ')+t;
+  }
+  /* One polite live region for the whole page; what is said in the same moment is joined ("White: … . Correct."). */
+  let live=null, buf=[], tm=null;
+  function say(text){
+    if(!text||typeof document==='undefined') return;
+    if(!live||!live.isConnected){ live=document.createElement('div'); live.id='board-live'; live.setAttribute('aria-live','polite'); live.setAttribute('role','status');
+      live.style.cssText='position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0';
+      document.body.appendChild(live) }
+    buf.push(text); clearTimeout(tm);
+    tm=setTimeout(()=>{ const t=buf.join('. '); buf=[]; live.textContent=live.textContent===t?t+'\u00a0':t },60);
   }
   /* While dragging a piece, outline the square under the pointer (like Lichess). */
   function dragOver(el,e){
@@ -85,6 +117,41 @@ window.Board=(()=>{
       if(d.wasSel||input()==='drag'){ st.setSel(null); st.redraw() }
     });
     el.addEventListener('pointercancel',()=>{ if(drag){ drag.ghost.remove(); drag=null; const st=getState(); st&&st.redraw() } });
+    /* The keyboard and screen readers (3 Dec 2026, roadmap #293). On a focused square: the arrow keys move between squares
+       (as the board is drawn, so ↑ is up the screen whichever way it faces), Enter or Space picks up a piece and puts it
+       down (the same as a tap), Escape puts it back. These keys stay on the board: the page's ← → (step through the moves)
+       work again once the focus leaves it; the letter keys (F, H, N …) work everywhere. A screen reader's own activation
+       (VoiceOver's VO-Space) arrives as a click with no pointer press before it, and is a tap too. */
+    const tap=sq=>{
+      const st=getState(); if(!st||!st.g||!st.can()) return;
+      const g=st.g, p=g.get(sq), from=st.sel();
+      if(from&&from!==sq){ const pr=promoOf(g,from,sq); if(pr!==null){ st.setSel(null); st.redraw(); onMove(from,sq,pr); return } }
+      if(p&&p.color===g.turn()){
+        if(from===sq){ st.setSel(null); st.redraw(); say('Put back'); return }
+        st.setSel(sq); st.redraw();
+        const to=g.moves({square:sq,verbose:true}).map(m=>m.to).filter((x,i,a)=>a.indexOf(x)===i);
+        say(NAME[p.type][0].toUpperCase()+NAME[p.type].slice(1)+' on '+sq+' picked up. '+(to.length?'It can go to '+to.join(', '):'It has no moves')); return }
+      if(from){ st.setSel(null); st.redraw(); say('Put back') }
+    };
+    const cur=(cell)=>{ el._cur=cell.dataset.sq; el.querySelectorAll('.sq[tabindex="0"]').forEach(x=>{ if(x!==cell) x.tabIndex=-1 }); if(cell.hasAttribute('tabindex')) cell.tabIndex=0 };
+    el.addEventListener('focusin',e=>{ const cell=e.target.closest&&e.target.closest('.sq'); if(cell&&el.contains(cell)) cur(cell) });
+    el.addEventListener('keydown',e=>{
+      if(e.ctrlKey||e.metaKey||e.altKey) return;
+      const cell=e.target.closest&&e.target.closest('.sq'); if(!cell||!el.contains(cell)||!cell.hasAttribute('tabindex')) return;
+      const k=e.key, dir={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[k];
+      if(dir){ e.preventDefault(); e.stopPropagation();
+        const cells=[...el.children].filter(n=>n.classList.contains('sq')), i=cells.indexOf(cell), r=(i/8|0)+dir[0], c=i%8+dir[1];
+        if(r>=0&&r<8&&c>=0&&c<8){ const n=cells[r*8+c]; cur(n); n.focus() } return }
+      if(k==='Enter'||k===' '||k==='Spacebar'){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) tap(cell.dataset.sq); return }
+      if(k==='Escape'){ const st=getState(); if(st&&st.sel()){ e.preventDefault(); e.stopPropagation(); st.setSel(null); st.redraw(); say('Put back') } }
+    });
+    el.addEventListener('pointerdown',()=>{ el._pd=Date.now() },true);
+    /* A mouse click doesn't put the focus on a square (it would take the page's ← → away): as before the squares could
+       be focused, a click on the board leaves the focus nowhere, unless the keyboard is already on this board. */
+    el.addEventListener('mousedown',e=>{ const cell=e.target.closest&&e.target.closest('.sq'); if(!cell||!cell.hasAttribute('tabindex')) return;
+      e.preventDefault(); const a=document.activeElement; if(a&&a!==document.body&&!el.contains(a)&&a.blur) a.blur() });
+    el.addEventListener('click',e=>{ if(e.detail!==0||Date.now()-(el._pd||0)<800) return;
+      const cell=e.target.closest&&e.target.closest('.sq'); if(cell&&el.contains(cell)&&cell.hasAttribute('tabindex')) tap(cell.dataset.sq) });
   }
   /* The piece a promotion becomes. A tap or drag can't say which piece, so it arrives as 'q'; when the page knows the
      move it is waiting for (exp: a uci or a list of them) and that move promotes on the same squares, the pawn becomes
@@ -95,7 +162,7 @@ window.Board=(()=>{
     const hit=[].concat(exp).find(u=>typeof u==='string'&&u.slice(0,4)===from+to&&/[qrbn]/.test(u[4]||''));
     return hit?hit[4]:promo;
   }
-  return {draw,bind,dragOver,promoFor};
+  return {draw,bind,dragOver,promoFor,speak,say};
 })();
 
 /* Move sounds: a short synthesized wooden click, louder and lower for captures. */
@@ -157,15 +224,27 @@ function makeBoard(el,opts={}){
      a move: not on a locked board (a finished puzzle or drill, a game being read, Today's preview) and not on one with no
      onMove. 23 Nov 2026: it stayed on for good, so after a solve every piece swallowed a swipe (half an iPhone's screen). */
   const movable=()=>el.classList.toggle('movable',!B.locked&&!!B.game&&!!opts.onMove);
-  const render=()=>{ Board.draw(el,B.game,{orient:B.orient,sel:B.sel,last:B.last,hint:B.hint,hintTo:B.hintTo}); movable(); BoardFX.after(el,B.last) };
+  const kbd=!!opts.onMove;   // a board that takes moves is one Tab stop, played with the arrows and Enter (Board.bind)
+  if(kbd){ el.setAttribute('role','group'); const lab=el.getAttribute('aria-label')||'Chess board';
+    if(!/Arrow keys/.test(lab)) el.setAttribute('aria-label',lab+'. Arrow keys move between squares; Enter or Space picks up a piece and puts it down') }
+  const render=()=>{ Board.draw(el,B.game,{orient:B.orient,sel:B.sel,last:B.last,hint:B.hint,hintTo:B.hintTo,kbd}); movable(); BoardFX.after(el,B.last) };
+  /* Say each new move (the visitor's, then the reply; stepping through a game too) in the page's live region. */
+  let said=null;
+  const tell=()=>{ const l=B.last, g=B.game; if(!l||!l.to||!g){ said=null; return }
+    const k=g.fen()+l.from+l.to; if(k===said) return; said=k;
+    let m=l; if(!m.san){   /* most pages pass {from, to}: the game's own last move, else what stands on the square */
+      const h=g.history?g.history({verbose:true}):[], x=h[h.length-1];
+      if(x&&x.from===l.from&&x.to===l.to) m=x;
+      else { const p=g.get(l.to); if(!p) return; m={from:l.from,to:l.to,color:p.color,piece:p.type,san:g.in_checkmate()?'#':g.in_check()?'+':''} } }
+    Board.say(Board.speak(m)) };
   Board.bind(el,()=>({g:B.game,can:()=>!B.locked&&!!B.game,sel:()=>B.sel,setSel:v=>{ B.sel=v },redraw:render}),
     (f,t,p)=>{ opts.onMove&&opts.onMove(f,t,Board.promoFor(f,t,p,opts.expect&&opts.expect())) },{input:opts.input||(()=>{ const v=window.Settings&&Settings.get('input'); return v==='tap'?'both':v })});
   return {
-    set(game,o={}){ B.game=game; if(o.last!==undefined) B.last=o.last; if(o.orient) B.orient=o.orient; B.sel=null; if(!o.keepHint){B.hint=null;B.hintTo=null} B.locked=!!o.locked; render() },
+    set(game,o={}){ B.game=game; if(o.last!==undefined) B.last=o.last; if(o.orient) B.orient=o.orient; B.sel=null; if(!o.keepHint){B.hint=null;B.hintTo=null} B.locked=!!o.locked; render(); tell() },
     lock(on=true){ B.locked=!!on; movable() },   // done with this position (solved, game over): no more moves, and swipes on it scroll; no redraw, so a flash stays
     setHint(sq,to){ B.hint=sq||null; B.hintTo=to||null; B.sel=null; render() },   // a hint drops the piece you had picked up
     flip(){ B.orient=B.orient==='w'?'b':'w'; render() },
-    flash(squares,tone){ const list=(squares||[]).filter(Boolean); list.forEach((sq,i)=>{ const q=el.querySelector(`.sq[data-sq="${sq}"]`); if(!q) return; q.classList.remove('flash-good','flash-bad','flash-to'); void q.offsetWidth; q.classList.add('flash-'+tone); if(i===list.length-1) q.classList.add('flash-to'); setTimeout(()=>q.classList.remove('flash-'+tone,'flash-to'),900) }) },   // the last square (the move's destination) also gets the ✓ / ✗ badge
+    flash(squares,tone){ const list=(squares||[]).filter(Boolean); list.forEach((sq,i)=>{ const q=el.querySelector(`.sq[data-sq="${sq}"]`); if(!q) return; q.classList.remove('flash-good','flash-bad','flash-to'); void q.offsetWidth; q.classList.add('flash-'+tone); if(i===list.length-1) q.classList.add('flash-to'); setTimeout(()=>q.classList.remove('flash-'+tone,'flash-to'),900) }); if(list.length) Board.say(tone==='good'?'Correct':tone==='bad'?'Not that move':'') },   // ✓ / ✗ are drawn by CSS: say them too   // the last square (the move's destination) also gets the ✓ / ✗ badge
     get orient(){ return B.orient }, set orient(v){ B.orient=v; render() },
     render
   };
