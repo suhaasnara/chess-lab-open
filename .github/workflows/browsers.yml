@@ -38,6 +38,9 @@ jobs:
       - name: The board with the keyboard in ${{ matrix.browser }} (one Tab stop, arrows, Enter / Space, the focus kept, moves said)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node a11y.js ${{ matrix.browser }}
+      - name: Dialogs with the keyboard in ${{ matrix.browser }} (focus in, Tab kept inside, named, Escape, focus back)
+        if: ${{ !github.event.inputs.base }}
+        run: cd tests/browser && node dialogs.js ${{ matrix.browser }}
       - name: Mobile reader in ${{ matrix.browser }} (iPhone 15 portrait/landscape, iPhone SE, iPad mini, iPad)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node reader.js ${{ matrix.browser }} out/${{ matrix.browser }}/reader

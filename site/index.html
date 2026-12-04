@@ -187,9 +187,9 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       </div>
     </div>
   </div>
-  <div class="modal" id="o-importmodal" hidden>
+  <div class="modal" id="o-importmodal" hidden role="dialog" aria-modal="true" aria-labelledby="o-imptitle">
     <div class="card">
-      <h2>Import a repertoire</h2>
+      <h2 id="o-imptitle">Import a repertoire</h2>
       <p class="note">Paste a PGN of your repertoire (Lichess study, Chessable course export, or any PGN with variations), or the link to a public or unlisted Lichess study (every chapter is imported).
          It is read and stored only on this device.</p>
       <div class="moverow" style="margin:0 0 8px"><input type="text" id="o-studyurl" placeholder="Or a Lichess study link: https://lichess.org/study/…" aria-label="Lichess study link">
