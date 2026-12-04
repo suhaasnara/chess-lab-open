@@ -2593,6 +2593,7 @@ await require('./advice')(H);   /* shared/advice.js: computer analysis as Liches
 await require('./todayslice')(H);   /* Today's puzzles from a small slice of the set (roadmap #400) */
 await require('./emptystates')(H);   /* empty states that lead somewhere, a level on the first visit, Calculation's score (roadmap #286) */
 await require('./review')(H);   /* the 3 Dec 2026 deep review's fixes */
+await require('./a11y')(H);   /* a board the keyboard and screen readers can play (roadmap #293) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);
