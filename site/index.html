@@ -515,7 +515,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <div class="btns"><button class="btn primary" id="pl-new">New game</button><button class="btn" id="pl-flip">Flip <kbd>F</kbd></button></div>
       <div class="card"><span class="label">Game setup</span>
         <div id="pl-setup"></div>
-        <div class="vh"><select id="pl-elo" aria-label="Strength">
+        <div class="vh" aria-hidden="true"><select id="pl-elo" aria-label="Strength" tabindex="-1">
             <option value="1400">1400</option><option value="1600">1600</option>
             <option value="1800" selected>1800</option><option value="2000">2000</option>
             <option value="2200">2200</option><option value="2400">2400</option>

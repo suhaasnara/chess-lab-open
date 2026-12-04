@@ -41,8 +41,9 @@ function renderList(){
   const nxt=list.find(e=>!res[e.id]);
   $('g-start').disabled=!list.length; $('g-start').textContent=nxt?'Start · next unplayed':'Start · first game';
   $('g-list').innerHTML=list.map(e=>{ const r=res[e.id];
-    return `<button type="button" class="drill" data-id="${esc(e.id)}" aria-current="${!!(S.game&&S.game.id===e.id)}"><span class="evalchip mono">${yr(e)||'—'}</span><span><div class="opp">${esc(e.title)}</div><div class="meta">${metaHtml(e,r)}</div></span>`+
-      (e.own?`<span class="evalchip gdel" role="button" tabindex="0" data-del="${esc(e.own)}" title="Remove this game" aria-label="Remove ${esc(e.title)}">✕</span>`:'<span></span>')+'</button>' }).join('')
+    /* the ✕ is its own button beside the row, not a button inside a button (4 Dec 2026, roadmap CLR-293) */
+    const row=`<button type="button" class="drill" data-id="${esc(e.id)}" aria-current="${!!(S.game&&S.game.id===e.id)}"><span class="evalchip mono">${yr(e)||'—'}</span><span><div class="opp">${esc(e.title)}</div><div class="meta">${metaHtml(e,r)}</div></span><span${e.own?' class="gdelgap"':''}></span></button>`;
+    return e.own?`<div class="gownrow">${row}<button type="button" class="evalchip gdel" data-del="${esc(e.own)}" title="Remove this game" aria-label="Remove ${esc(e.title)}">✕</button></div>`:row }).join('')
     ||`<p class="note">${S.src==='own'?'No games of yours yet.':INDEX?'No games here.':'Loading the games…'}</p>`;
 }
 /* a list row's second line: the index's meta, then "2 critical moments", then your score once played ("12 of 43 pts",

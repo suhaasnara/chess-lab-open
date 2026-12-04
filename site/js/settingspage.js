@@ -51,7 +51,7 @@ function init(){
     seg.innerHTML=r.opts.map(([v,name])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(Settings.get(r.k))===String(v)}">${esc(name)}</button>`).join('');
     seg.addEventListener('click',e=>{ const b=e.target.closest('button[data-v]'); if(!b) return; sel.value=b.dataset.v; sel.dispatchEvent(new Event('change')) });
     sel.addEventListener('change',()=>{ seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===sel.value))); preview() });
-    sel.classList.add('vh'); sel.tabIndex=-1;
+    sel.classList.add('vh'); sel.tabIndex=-1; sel.setAttribute('aria-hidden','true');   // the buttons are the control; a screen reader read both (roadmap CLR-293)
     const box=document.createElement('div'); box.appendChild(seg); box.appendChild(sel);
     row.appendChild(box); el.appendChild(row);
   }

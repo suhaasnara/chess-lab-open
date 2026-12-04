@@ -64,7 +64,7 @@ html.reader-open,html.reader-open body{overflow:hidden}
 .rd-bar .rd-prev,.rd-bar .rd-next{min-width:64px;font-size:1.6rem;line-height:1;padding:4px 10px 6px}.rd-bar .btn.sm{min-height:44px}   /* 13 Nov: scoped so .btn's size no longer wins (they were 14 px glyphs, Flip 40 px) */
 .rd-prev{margin-right:auto}.rd-next{margin-left:auto}
 .rd-main{color:var(--side);border-color:var(--side);white-space:nowrap}
-.rd-pos{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rd-pos{font-size:.8125rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reader.rd-inside .rd-pos{color:var(--side)}
 @media (orientation:landscape) and (max-height:499.98px){
   .reader{grid-template-columns:calc(var(--rb,50) * 1vw) 18px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) calc(56px + env(safe-area-inset-bottom,0px));
@@ -73,7 +73,7 @@ html.reader-open,html.reader-open body{overflow:hidden}
   .rd-notes{grid-row:2;grid-column:3}.rd-bar{grid-row:3;grid-column:1/-1}
 }
 /* filter controls (shared/controls.js): a two-handle slider and a multi-select dropdown */
-.rng{min-width:200px}.rng-head{display:flex;align-items:baseline;gap:6px}.rng-val{font-size:13px;color:var(--head)}
+.rng{min-width:200px}.rng-head{display:flex;align-items:baseline;gap:6px}.rng-val{font-size:.8125rem;color:var(--head)}
 .rng-track{position:relative;height:30px}
 .rng-track::before{content:'';position:absolute;left:0;right:0;top:13px;height:4px;border-radius:2px;background:var(--line)}
 .rng-fill{position:absolute;top:13px;height:4px;border-radius:2px;background:var(--blue)}
@@ -185,7 +185,7 @@ html.navhid nav.tabs{transform:translateY(calc(-100% - env(safe-area-inset-top,0
 .bl .bl-task{display:inline-block;font-family:var(--sans);font-weight:700;color:var(--head);margin:0 6px 0 2px}
 .bl .bl-you{font-weight:700;color:var(--good);margin-right:2px}.bl .bl-opp{color:var(--ink);margin-right:2px}
 .bl .bl-form{display:flex;gap:6px;margin:0}
-.bl .bl-form input{flex:1;min-width:0;border:1px solid var(--border-strong);border-radius:var(--radius);padding:7px 10px;font:inherit;font-size:16px;background:var(--white);color:var(--ink)}
+.bl .bl-form input{flex:1;min-width:0;border:1px solid var(--border-strong);border-radius:var(--radius);padding:7px 10px;font:inherit;font-size:1rem;background:var(--white);color:var(--ink)}
 .bl .bl-form input:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--accent)}
 .bl .bl-lab{display:flex;align-items:center;gap:2px}.bl .bl-lab .qhelp{letter-spacing:0}
 /* 15 Nov 2026: phones and tablets solve on the board; the typed-move box (and its keyboard) is for laptops, and its help is behind the "?" */

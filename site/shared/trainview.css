@@ -333,7 +333,7 @@ th.num{text-align:right}
 .ohchips>span{display:inline-flex;align-items:center;gap:4px;min-height:24px;box-sizing:border-box;line-height:1.15;padding:2px 9px;white-space:nowrap;max-width:100%}
 .ohchips>span>*{line-height:1.15}
 .ohchips>span span{border:0;background:none;padding:0;border-radius:0;font:inherit;color:inherit}
-.ohchips>span .qhelp{width:18px;height:18px;margin:0 -3px 0 0;flex:0 0 auto;font-size:10.5px}
+.ohchips>span .qhelp{width:18px;height:18px;margin:0 -3px 0 0;flex:0 0 auto;font-size:.65625rem}
 .ohchips>span a{color:inherit}
 @media (pointer:coarse){
   .ohchips{gap:6px}
