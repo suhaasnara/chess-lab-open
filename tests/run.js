@@ -2589,6 +2589,7 @@ await require('./launchwants')(H);   /* the 27 Nov 2026 launch wants (roadmap #2
 await require('./missedtactics')(H);   /* 28 Nov 2026: a missed puzzle comes back the next day (roadmap #402) */
 await require('./appwidget')(H);   /* the app's widget forecast, PGN files opened in the app, Share PGN (roadmap #34) */
 await require('./accuracy')(H);   /* shared/accuracy.js: Lichess's accuracy, against tests/fixtures/accuracy.json */
+await require('./dialogs')(H);   /* dialogs: named, Tab kept inside, Escape, the focus back (roadmap CLR-293) */
 await require('./advice')(H);   /* shared/advice.js: computer analysis as Lichess writes it, against tests/fixtures/advice.json */
 await require('./todayslice')(H);   /* Today's puzzles from a small slice of the set (roadmap #400) */
 await require('./emptystates')(H);   /* empty states that lead somewhere, a level on the first visit, Calculation's score (roadmap #286) */
