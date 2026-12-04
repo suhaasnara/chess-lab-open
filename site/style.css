@@ -256,6 +256,11 @@ footer .inner{padding-block:18px;font-size:.85rem;color:var(--muted)}
 #td-grid .otrain .opick{display:none}
 @media (max-width:1040px){#td-grid .otrain{grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "side" "right";grid-template-rows:none}}
 @media (hover:none) and (pointer:coarse) and (orientation:landscape) and (min-width:1000px) and (max-width:1180px){#td-grid .otrain{grid-template-columns:minmax(0,1fr) minmax(0,250px)}}   /* an iPad on its side: a narrower side column. Here, after the rule above, or that one wins (the same selector, later in the file) */
+/* A phone on its side (4 Dec 2026, roadmap CLR-395; the board pages and the opening trainer: shared/trainview.css):
+   Today's board is the left column, its cards beside it */
+@media (orientation:landscape) and (max-height:499.98px){
+  #td-grid .otrain{grid-template-areas:"board side" "board right"!important;grid-template-rows:auto 1fr!important}
+}
 #td-cards .wtrow[aria-current="true"]{box-shadow:inset 3px 0 0 var(--primary);padding-left:10px}
 /* Today's cards under the session bar (Endgame, Opening line, Watch): Chess Lab's .watoday values */
 .watoday{margin:12px 0;padding:14px 18px}

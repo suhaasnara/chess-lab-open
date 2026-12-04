@@ -343,3 +343,31 @@ th.num{text-align:right}
   .ohchips>span{min-height:28px;padding:2px 11px;font-size:.78rem}
   .ohchips>span .qhelp{width:20px;height:20px}
 }
+
+/* ---------- A phone on its side (4 Dec 2026, roadmap CLR-395): short, wide windows (under 500 px tall, landscape: an
+   iPhone at 852 x 393, an SE at 667 x 375). The one-column phone layout put a full-width board under the bottom bar, so
+   instead the board is a left column sized to the height (the window less the tab row, the bottom bar and a margin) and
+   stays put while the list, the coach card and the notes scroll in the right column. Portrait is untouched.
+   --lbs = the board's side. Every board page: .tv (list | board | panel), .tv3 and .tvcontents (left | board | side),
+   .tvplay and the opening trainer (.otrain); Open's Today adds its own areas (style.css #td-grid). */
+@media (orientation:landscape) and (max-height:499.98px){
+  :root{--lbs:max(200px,min(52vw,calc(100dvh - env(safe-area-inset-top,0px) - var(--navh,52px) - 64px - env(safe-area-inset-bottom,0px) - 16px)))}
+  main.inner{padding-top:8px}
+  .tv,.grid.tv,.tv3,.tvplay{grid-template-columns:var(--lbs) minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:auto;gap:0 16px!important;align-items:start}
+  .tv>.panel,.tv3>.tvleft,.tv3>.side,.tv3>.tvcontents,.tv3>.tvcontents>.side{display:contents!important}
+  :is(.tv,.tv3,.tvplay) .boardwrap,.tv3>.tvcontents>.boardwrap{grid-column:1!important;grid-row:1/span 20!important;order:0!important;
+    width:var(--lbs)!important;max-width:var(--lbs)!important;justify-self:start!important;align-self:start;
+    position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,52px) + 6px);transition:top .22s ease}
+  html.navhid :is(.tv,.tv3,.tvplay) .boardwrap{top:calc(env(safe-area-inset-top,0px) + 6px)}
+  :is(.tv,.tv3,.tvplay) .board,:is(.tv,.tv3,.tvplay) .evalbar{max-width:100%!important}
+  .tv>div:first-child,.tv .side,.tv3>.tvleft>*,.tv3>.side>*,.tv3>.tvcontents>.side>*,.tvplay>:not(.boardwrap){grid-column:2!important;grid-row:auto!important;margin-bottom:12px}
+  .tv .side{order:1!important}.tv>div:first-child{order:2!important}
+  .tv .list,.tv .list.long,.tv .list.longest{max-height:none;min-height:0}
+  /* the opening trainer (both sites' .otrain: pick | board | side | right) */
+  .otrain{grid-template-columns:var(--lbs) minmax(0,1fr)!important;grid-template-areas:"board pick" "board side" "board right"!important;grid-template-rows:auto auto 1fr!important;gap:12px 16px!important}
+  .otrain>.boardwrap{width:var(--lbs)!important;max-width:var(--lbs)!important;justify-self:start!important;align-self:start;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,52px) + 6px);transition:top .22s ease}
+  html.navhid .otrain>.boardwrap{top:calc(env(safe-area-inset-top,0px) + 6px)}
+  .otrain>.boardwrap .board,.otrain>.boardwrap .evalbar{max-width:100%!important}
+  /* at least a screen tall, so a short page (an empty list, a short exercise) never pushes the board under the tab row */
+  .tv,.grid.tv,.tv3,.tvplay,.otrain{min-height:calc(100dvh - env(safe-area-inset-top,0px) - var(--navh,52px) - 8px)}
+}
