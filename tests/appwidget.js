@@ -89,6 +89,25 @@ module.exports=async H=>{
     w.__push([{kind:'open',hash:'#drills'},{kind:'open',hash:'#a/../b'}]); await w.__on.incoming(); await sleep(20);
     assert(w.location.hash==='#drills','the widget\'s link opens the page it names (and nothing but a page name is followed)'); }
 
+  section('t135: the puzzle widget: Today\'s next puzzle goes with the forecast, and a tap opens it (roadmap #479)');
+  { const log=[]; const {w}=await makePage({beforeLoad:app(log)});
+    await w.TodayTab.loadPuzzles(); await sleep(50);
+    const its=w.TodayTab.items().filter(x=>x.kind==='puzzle'), z0=its[0]&&its[0].obj;
+    const p=w.Native.glance(Date.now()).puzzle;
+    assert(its.length>=3&&p&&p.id===z0.id&&p.fen===z0.fen&&p.pre===z0.moves[0]&&p.title===its[0].title&&p.rating===z0.rating,
+      'the glance carries Today\'s first puzzle as stored (id, FEN, the setup move, its title and rating): '+JSON.stringify(p));
+    const tp=w.Store.get('tactics-progress')||{}; tp[its[0].id]={ok:true,t:Date.now()}; w.Store.put('tactics-progress',tp);
+    assert(w.Native.glance(Date.now()).puzzle.id===its[1].id,'… once it is solved today, the next one');
+    await w.Native.plan(); const s=calls(log,'WB','setGlance').pop();
+    assert(s&&JSON.parse(s[2].json).puzzle.id===its[1].id,'… and the app gets it with the forecast');
+    w.__push([{kind:'puzzle',id:its[2].id}]); await w.__on.incoming(); await sleep(120);
+    assert(w.location.hash==='#tactics'&&w.TacticsTab.state.cur&&w.TacticsTab.state.cur.id===its[2].id,'a tap on the widget opens that puzzle in Tactics');
+    w.location.hash='#drills'; await sleep(20);
+    w.__push([{kind:'puzzle',id:'../x'},{kind:'puzzle'}]); await w.__on.incoming(); await sleep(50);
+    assert(w.location.hash==='#drills','… an id that isn\'t a plain id is ignored');
+    const all=w.Store.get('tactics-progress')||{}; for(const it of its) all[it.id]={ok:true,t:Date.now()}; w.Store.put('tactics-progress',all);
+    assert(!('puzzle' in w.Native.glance(Date.now())),'all of today\'s puzzles solved: no puzzle (the widget says none is waiting)'); }
+
   section('t134: Share PGN after a game of Play, in the app only');
   { const {w}=await makePage(); const $=id=>w.document.getElementById(id);
     w.SharedEngine.play=async()=>'e7e5';

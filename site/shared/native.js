@@ -95,7 +95,9 @@ window.Native=(()=>{
       const m=message(counts(at)), p={at,n:m.total,lines:m.lines,hash:m.total?m.hash:null}, q=points[points.length-1];
       if(q&&q.n===p.n&&q.hash===p.hash&&q.lines.join('|')===p.lines.join('|')) continue;
       points.push(p) }
-    return {v:1,made:now,points} }
+    /* the puzzle widget (roadmap #479): the site's next puzzle (Today's first not yet solved), or none */
+    let puzzle=null; try{ puzzle=site&&typeof site.puzzle==='function'?site.puzzle()||null:null }catch(e){}
+    return puzzle?{v:1,made:now,points,puzzle}:{v:1,made:now,points} }
   async function sendGlance(){
     if(!app||!WB||typeof WB.setGlance!=='function'||!site) return;
     try{ await WB.setGlance({json:JSON.stringify(glance())}) }catch(e){ console.error('[native] glance',e) } }
@@ -336,6 +338,7 @@ window.Native=(()=>{
     for(const it of items||[]){
       if(!it||typeof it!=='object') continue;
       if(it.kind==='open'&&/^#[a-z]+$/.test(it.hash||'')) location.hash=it.hash;
+      else if(it.kind==='puzzle'&&/^[A-Za-z0-9]{1,16}$/.test(it.id||'')&&site&&typeof site.openPuzzle==='function') site.openPuzzle(it.id);
       else if(it.kind==='pgn'&&typeof it.text==='string') openPgn(it.text,String(it.name||'').slice(0,120));
       else if(it.kind==='pgn-error') whenFree(()=>alertSheet(`${it.name?it.name+' could':'That file could'}n’t be read as a PGN file.`)) } }
   async function incoming(){ if(!app||!WB||typeof WB.incoming!=='function') return; try{ const r=await WB.incoming(); take(r&&r.items) }catch(e){ console.error('[native] incoming',e) } }
