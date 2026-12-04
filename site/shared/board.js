@@ -67,7 +67,7 @@ window.Board=(()=>{
   let live=null, buf=[], tm=null;
   function say(text){
     if(!text||typeof document==='undefined') return;
-    if(!live||!live.isConnected){ live=document.createElement('div'); live.id='board-live'; live.setAttribute('aria-live','polite'); live.setAttribute('role','status');
+    if(!live||!live.isConnected){ live=document.createElement('div'); live.id='board-live'; live.className='sr-only'; live.setAttribute('aria-live','polite'); live.setAttribute('role','status');
       live.style.cssText='position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0';
       document.body.appendChild(live) }
     buf.push(text); clearTimeout(tm);
