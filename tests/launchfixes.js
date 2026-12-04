@@ -51,6 +51,7 @@ module.exports=async H=>{
   {
     const {w}=await makePage();
     w.location.hash='#endgames'; for(let i=0;i<40&&!(w.EndgamesTab.data&&w.EndgamesTab.data.positions.length);i++) await sleep(25);
+    await w.EndgamesTab.ensure();   /* the trees: an ending is played only once they are in (3 Dec 2026) */
     const E=w.EndgamesTab, z=E.data.positions[0], p=()=>(w.Store.get('endgame-progress')||{})[z.id];
     E.load(z); E.finish(true,'Checkmate ✓');
     assert(p().ok===true&&p().okN===1&&p().tries===1,'a clean solve: solved, streak 1');

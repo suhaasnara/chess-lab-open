@@ -14,7 +14,7 @@ The main line (best move, best reply, ...) is built first and in full, then othe
 breadth-first until the budget of user nodes per position is used. key = placement, side, castling,
 en-passant square only when an en-passant capture is legal (python-chess fen(en_passant='legal')).
 """
-import json, sys, time, urllib.parse, urllib.request, collections
+import json, os, sys, time, urllib.parse, urllib.request, collections
 import chess
 
 API = 'https://tablebase.lichess.ovh/standard?fen='
@@ -252,6 +252,15 @@ def build(p, budget):
             q.append((nb, depth + 1))
     return {'line': line, 'nodes': nodes}, info
 
+def index_of(doc):
+    """The list without the tablebase trees: what Today and the list need (about 16 KB, not 600)."""
+    return {**doc, 'positions': [{k: v for k, v in q.items() if k != 'nodes'} for q in doc['positions']]}
+
+def write_index(doc, out):
+    """site/data/endgames-index.json beside endgames.json; the page loads the trees only when an ending is played."""
+    json.dump(index_of(doc), open(os.path.join(os.path.dirname(out) or '.', 'endgames-index.json'), 'w'),
+              separators=(',', ':'), ensure_ascii=False)
+
 def main(src, out, budget, minutes=100):
     spec = json.load(open(src))
     outp, bad = [], []
@@ -262,8 +271,9 @@ def main(src, out, budget, minutes=100):
         prev = {}
     stop = time.time() + minutes * 60
     def save():
-        json.dump({'source': 'Lichess tablebase (Syzygy), tablebase.lichess.ovh', 'groups': spec['groups'], 'positions': outp},
-                  open(out, 'w'), separators=(',', ':'), ensure_ascii=False)
+        doc = {'source': 'Lichess tablebase (Syzygy), tablebase.lichess.ovh', 'groups': spec['groups'], 'positions': outp}
+        json.dump(doc, open(out, 'w'), separators=(',', ':'), ensure_ascii=False)
+        write_index(doc, out)
     for p in spec['positions']:
         old = prev.get(p['id'])
         if old and all(old.get(k) == p.get(k) for k in ('fen', 'goal', 'end', 'prefer', 'rev')):   # rev: bump to force a rebuild

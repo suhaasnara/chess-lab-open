@@ -36,7 +36,8 @@ function onShow(v){
   const h=$('view-title'); if(h){ h.textContent=v==='today'?'':'Think Ahead: '+TITLES[v]; h.hidden=v==='today' }
   engineFor(v);
   if(v==='calc') CalcTab.ensure();
-  if(v==='blind') BlindTab.show();   /* the set (about 1 MB) loads on first use; no engine on this tab */
+  if(v==='blind') BlindTab.show();
+  if(v==='endgames') EndgamesTab.show();   /* the tablebase trees (590 KB) load here, or when Today plays an ending */   /* the set (about 1 MB) loads on first use; no engine on this tab */
   if(v==='openings'||v==='analyze') Book.ready();   /* start the Elite book download as soon as it may be needed */
   if(v==='analyze') AnalyzeTab.restore();   /* the last report, from the kept games (js/agames.js); nothing if one is on screen */
   if(v==='game') GameView.show();   /* #game?id=&ply=: a game you analyzed, at a move (js/gameview.js) */
@@ -47,6 +48,7 @@ function onShow(v){
   if(v==='today') TodayTab.render();
   if(v==='drills') DrillsTab.refresh();
   if(v==='watch') WatchTab.render();
+  if(v==='players'||v==='guess'||v==='game') Book.warm();   /* opening names for these pages */
   if(v==='players') PlayersTab.render();
   if(v==='blundercheck') BlunderCheckTab.refresh(true);
   if(v==='help') openHelp();
