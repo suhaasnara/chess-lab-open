@@ -385,10 +385,36 @@ window.Native=(()=>{
         <div>${seg('remind',[[true,'On'],[false,'Off']])}<input type="time" id="ap-time" value="${esc(cfg.time)}" aria-label="Reminder time" style="margin-top:8px;border:1px solid var(--line);border-radius:var(--radius);padding:7px 9px;background:var(--white);color:inherit;font:inherit"${cfg.remind?'':' disabled'}></div></div>
       <div class="btns" style="margin-top:12px"><button type="button" class="btn" id="ap-test">Send a test reminder in 5 seconds</button></div>
       ${watchLine()}
-      ${FS?`<div class="setrow"><div><div class="setname">Backup</div><div class="note" id="ap-backup">${backupAt?`Saved to Files at ${clock(backupAt)}.`:'Saved to Files after each session (On My '+dev.name+' → '+esc(site.name)+').'}</div></div>
+      ${FS?`<div class="setrow"><div><div class="setname">Backup</div><div class="note" id="ap-backup">${backupAt?`Saved to Files at ${clock(backupAt)}.`:'Saved to Files after each session (On My '+dev.name+' → '+esc(site.name)+').'}${canSaveTo()?' Back up now also lets you save a copy where you choose, such as iCloud Drive.':''}</div></div>
         <div class="btns"><button type="button" class="btn sm" id="ap-bnow">Back up now</button><button type="button" class="btn sm" id="ap-brestore">Restore from a backup…</button></div></div>`:''}
       ${site.about?`<p class="note" style="margin-top:12px"><a href="${esc(site.about)}">About, privacy and licences</a></p>`:''}`;
   }
+  /* Back up now (roadmap #199, his device test: he copied the backup to iCloud Drive by hand): the usual backup in the
+     app's own Files folder, then iOS's Save to sheet for a copy wherever he picks (iCloud Drive, another app's folder).
+     Cancel keeps just the usual backup. An older app without WatchBridge.saveTo makes the usual backup only. */
+  const canSaveTo=()=>!!(app&&WB&&typeof WB.saveTo==='function');
+  async function backupNow(){
+    await backup(true);
+    if(!canSaveTo()||site.isEmpty()) return;
+    try{
+      const r=await WB.saveTo({name:backupName(),text:JSON.stringify(site.exportAll())});
+      const note=document.getElementById('ap-backup');
+      if(r&&r.saved&&note) note.textContent=`Saved to Files at ${clock(Date.now())}, and a copy to ${r.folder||'the place you picked'}.`;
+    }catch(e){ console.error('[native] saveTo',e) }
+  }
+  /* asking for an App Store rating (roadmap #481): after the 5th day whose whole Today session got done (the site calls
+     sessionDone() when it does), a moment after, never mid-puzzle. iOS decides whether the prompt shows (at most 3 times
+     a year, never in TestFlight); this asks again only 120 days after the last time. Counted on this device only. */
+  const RATE_DAYS=5, RATE_AGAIN=120*864e5;
+  function sessionDone(){
+    if(!app||!cfg||!WB||typeof WB.requestReview!=='function') return false;
+    const day=Due.day(Date.now());
+    if(cfg.doneLast===day) return false;
+    cfg.doneLast=day; cfg.doneDays=(cfg.doneDays|0)+1; save();
+    if(cfg.doneDays<RATE_DAYS||(cfg.rateAsked&&Date.now()-cfg.rateAsked<RATE_AGAIN)) return false;
+    cfg.rateAsked=Date.now(); save();
+    setTimeout(()=>{ if(!document.hidden){ try{ WB.requestReview() }catch(e){} } },1500);
+    return true }
   function pickBackup(){
     const f=document.createElement('input'); f.type='file'; f.accept='application/json,.json';
     f.onchange=()=>{ const x=f.files&&f.files[0]; if(!x) return; x.text().then(t=>restore(JSON.parse(t))).catch(()=>alertSheet('That file is not a progress backup.')) };
@@ -401,7 +427,7 @@ window.Native=(()=>{
         if(b.dataset.ak==='remind'&&cfg.remind){ cfg.asked=true; save(); perm=await permission(true) } render(); soon(0); return }
       if(e.target.id==='ap-test') test();
       if(e.target.id==='ap-wsync') watchSync();
-      if(e.target.id==='ap-bnow') backup(true);
+      if(e.target.id==='ap-bnow') backupNow();
       if(e.target.id==='ap-brestore') pickBackup() });
     box.addEventListener('change',e=>{ if(e.target.id==='ap-time'&&/^\d\d:\d\d$/.test(e.target.value)){ cfg.time=e.target.value; save(); soon(0) } });
   }
@@ -446,7 +472,7 @@ window.Native=(()=>{
     };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   }
-  const api={app,start,verdict,plan,message,watchSync,watchHistory,buildState,backup,changed,askReminder,restore,saveFile,openExternal,print,canPrint,
+  const api={app,start,verdict,plan,message,watchSync,watchHistory,buildState,backup,backupNow,sessionDone,changed,askReminder,restore,saveFile,openExternal,print,canPrint,
     glance,sendGlance,share,canShare,incoming,take,get cfg(){ return Object.assign({},cfg) },
     get device(){ return dev.kind },
     reloadPage:()=>location.reload(), go:u=>{ location.href=u }};   /* replaceable in tests (jsdom can't reload or navigate) */
