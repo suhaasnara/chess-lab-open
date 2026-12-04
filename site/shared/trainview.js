@@ -31,8 +31,11 @@ function row(r){
     ?`<a class="drill${r.cls?' '+r.cls:''}" href="${esc(r.href)}" target="_blank" rel="noopener"${data}>${inner}</a>`
     :`<button type="button" class="drill${r.cls?' '+r.cls:''}"${data} aria-current="${!!r.current}">${inner}</button>`;
 }
-/* Progress dots: [['good','Find the move'],['', 'Play it out']] */
-function dots(list){ return `<span class="dots">${list.map(([c,t])=>`<span class="dot${c?' '+c:''}" title="${esc(t)}"></span>`).join('')}</span>` }
+/* Progress dots: [['good','Find the move'],['', 'Play it out']]. Not colour alone (4 Dec 2026, roadmap CLR-293): each
+   dot carries a mark (✓ done, ✗ missed, ! partly, an empty ring not yet) and its state in words for screen readers */
+const DOTWORD={good:'done',bad:'missed',warn:'partly done','':'not done yet'};
+function dots(list){ return `<span class="dots">${list.map(([c,t])=>{ const w=(t?t+': ':'')+(DOTWORD[c||'']||c);
+  return `<span class="dot${c?' '+c:''}" title="${esc(w)}" aria-hidden="true"></span><span class="vh">${esc(w)}</span>` }).join('')}</span>` }
 /* The coach card at the top right. h: {kicker (html), right (html), title (html), chips: [html…], extra (html)} */
 function head(h){
   return `<div class="card ohead"><div class="ohtop"><span class="label">${h.kicker||''}</span>${h.right?`<span class="note mono">${h.right}</span>`:''}</div>

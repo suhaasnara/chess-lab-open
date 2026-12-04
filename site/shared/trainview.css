@@ -43,9 +43,12 @@ body[data-size="large"] .boardwrap{max-width:min(760px,100%)}
 .tv .tag{display:inline-block;font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700;padding:1px 6px;border-radius:3px;background:var(--bad-soft);color:var(--bad);margin-left:4px;vertical-align:1px}
 .tv .tag.conv{background:var(--good-soft);color:var(--good)}.tv .tag.punish{background:var(--good-soft);color:var(--good)}
 .tv .tag.info{background:var(--callout);color:var(--blue)}
-.tv .dots{display:flex;gap:4px}
-.tv .dot{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.tv .dots{display:flex;gap:4px;position:relative}
+.tv .dot{width:14px;height:14px;border-radius:50%;background:none;border:1.5px solid var(--border-strong,var(--line));display:grid;place-items:center;box-sizing:border-box}
+.tv .dot.good,.tv .dot.warn,.tv .dot.bad{border:0;color:var(--surface,#fff);font:700 .5625rem/1 var(--sans,system-ui)}
 .tv .dot.good{background:var(--good)}.tv .dot.warn{background:var(--brass)}.tv .dot.bad{background:var(--bad)}
+.tv .dot.good::before{content:"\2713"}.tv .dot.bad::before{content:"\2717"}.tv .dot.warn::before{content:"!"}
+.dots .vh{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Search box over the list (Drills) */
 .tv .vh{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

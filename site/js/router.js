@@ -33,7 +33,7 @@ const ENGINE_FIRST=['drills','play','guess','calc'];
 function engineFor(v){ if(ENGINE_FIRST.includes(v)) SharedEngine.start() }
 document.addEventListener('pointerdown',e=>{ const b=e.target.closest&&e.target.closest('#today .board'); if(b&&!b.closest('#o-board')) SharedEngine.start() },true);
 function onShow(v){
-  const h=$('view-title'); if(h){ h.textContent=v==='today'?'':'Think Ahead: '+TITLES[v]; h.hidden=v==='today' }
+  const h=$('view-title'); if(h){ h.textContent='Think Ahead: '+TITLES[v]; h.hidden=false }   /* on Today the CSS hides it while the hero's h1 shows (style.css) */
   engineFor(v);
   if(v==='calc') CalcTab.ensure();
   if(v==='blind') BlindTab.show();
@@ -74,3 +74,7 @@ OpeningsTab.init(); TacticsTab.init(); BlindTab.init(); CalcTab.init(); Endgames
 Router.start({views:Object.fromEntries(VIEWS.map(v=>[v,v==='game'?{el:v,nav:'analyze'}:{el:v}])),fallback:'today',scrollTop:true,onShow,
   title:v=>v==='today'?'Think Ahead: a free chess trainer':TITLES[v]+' · Think Ahead'});
 })();
+
+/* Skip to content (4 Dec 2026, roadmap CLR-293): the first Tab stop jumps past the header and the tab row. The hash is the
+   router's, so the link moves the focus itself instead of following #main */
+document.getElementById('skip')?.addEventListener('click',e=>{ e.preventDefault(); const m=document.getElementById('main'); if(m) m.focus() });
