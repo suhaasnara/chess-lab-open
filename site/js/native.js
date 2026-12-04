@@ -24,13 +24,25 @@ Due.add('blind',at=>spacedCount(progress('blind-progress'),at),()=>spacedFrom(pr
 
 /* ---- the watch ---- */
 const clamp01=x=>Math.max(0,Math.min(1,+x||0));
+/* merge(h, dry): the watch's history (option B, 3 Dec 2026; shared/native.js asks first). A record this device lacks, or
+   has older (by its time t), becomes the watch's; the rating is the watch's when it counts more games. dry: only count. */
+const takeRating=(key,w,def)=>{ const rt=Store.get(key)||def; if(w&&+w.n>(+rt.n||0)) Store.put(key,Object.assign({},rt,{r:Math.round(+w.r)||rt.r,n:Math.round(+w.n)})) };
+function mergeRecs(key,w,dry,make){ const p=progress(key); let n=0;
+  for(const id in w||{}){ const rec=w[id]; if(!Array.isArray(rec)) continue; const prev=p[id], t=+rec[make.t]||0;
+    if(prev&&t<=(+prev.t||0)) continue; n++; if(!dry) p[id]=make.rec(rec,prev,t) }
+  if(!dry&&n) Store.put(key,p);
+  return n }
 WatchSets.add('tactic',{
   async apply(r){ await TacticsTab.ensure(); TacticsTab.saveResult(String(r.id),!!r.ok,+r.at||Date.now()) },
+  merge(h,dry){ const n=mergeRecs('tactics-progress',(h.recs||{}).tactic,dry,{t:1,rec:(r,prev,t)=>({ok:!!r[0],t})});
+    if(!dry) takeRating('tac-rating',h.tac,{r:1500,n:0}); return n },
   state(){ const p=progress('tactics-progress'), recs={}; for(const id in p) recs[id]=[p[id].ok?1:0,p[id].t||0];
     const rt=Store.get('tac-rating')||{r:1500,n:0}; return {recs,tac:{r:rt.r,n:rt.n}} }
 });
 WatchSets.add('calc',{
   async apply(r){ CalcTab.record(String(r.id),clamp01(r.score),r.secs,+r.at||Date.now()) },
+  merge(h,dry){ return mergeRecs('calc-progress',(h.recs||{}).calc,dry,{t:1,rec:(r,prev,t)=>({score:Math.max(clamp01(r[0]),prev?+prev.score||0:0),t,
+    secs:prev?prev.secs||0:0,tries:Math.max(Math.round(+r[2]||0),prev?+prev.tries||0:0)})}) },
   state(){ const p=progress('calc-progress'), recs={}; for(const id in p) recs[id]=[p[id].score||0,p[id].t||0,p[id].tries||0]; return {recs} }
 });
 let blindLib=null;
@@ -41,6 +53,9 @@ WatchSets.add('blind',{
   async apply(r){ const z=await blindPuzzle(String(r.id));
     BlindTactics.record({get:k=>Store.get(k),put:(k,v)=>Store.put(k,v)},z,!!r.ok&&!r.peek&&!r.gaveUp,{h:+r.plies||0,assisted:!!r.peek,at:+r.at||Date.now()});
     if(document.body.dataset.view==='progress') ProgressTab.render() },
+  merge(h,dry){ const n=mergeRecs('blind-progress',(h.recs||{}).blind,dry,{t:3,rec:(r,prev,t)=>Object.assign({},prev||{},
+      {n:Math.max(Math.round(+r[0]||0),prev?+prev.n||0:0),ok:!!r[1],okN:Math.max(Math.round(+r[2]||0),prev?+prev.okN||0:0),t})});
+    if(!dry) takeRating('blind-rating',h.blind,{}); return n },
   state(){ const p=progress('blind-progress'), recs={}; for(const id in p) recs[id]=[p[id].n||0,p[id].ok?1:0,p[id].okN||0,p[id].t||0];
     const rt=Store.get('blind-rating')||{}, s=Object.assign({},BlindTactics.DEF,Settings.get('blind')||{});
     return {recs,blind:{r:rt.r||1500,n:rt.n||0},settings:{plies:s.plies,auto:!!s.auto}} }

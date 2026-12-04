@@ -10,7 +10,9 @@
      Due.add(key, at => how many items are due at time `at`,        counters for the review reminder and the widget
              () => [the time each item comes due])                  (read-only); the second function is optional
      WatchSets.add(type, {apply(result), state()})                  the sets on the Apple Watch: how a result from the
-                                                                    watch is recorded, and what the watch should know
+                                                                    watch is recorded, and what the watch should know;
+                                                                    merge(history, dry) (optional): brings in the watch's
+                                                                    history, returns how many records it adds or updates
      Native.start(site)                                             names, storage and backup hooks (see start())
    Nothing here writes progress itself: results are recorded by each section's own code (WatchSets.apply). */
 'use strict';
@@ -167,6 +169,30 @@ window.Native=(()=>{
       if(n){ dirty=true; soon(2000) }
     }catch(e){ console.error('[native] watch sync',e) }
     finally{ wbusy=false; render(); if(wagain){ wagain=false; setTimeout(watchSync,1000) } }
+  }
+  /* ---- the watch's history (option B, his call, 3 Dec 2026). A state with fewer rated games than the watch has (this
+     device's app reinstalled, its progress reset, or an older backup restored) makes the watch keep a copy and send its
+     whole progress back (WatchBridge: a "history" event, getHistory, clearHistory). Nothing is taken without asking:
+     "Bring them in" merges each set's records (a record this device lacks, or has older, becomes the watch's; nothing
+     newer is touched) and takes the watch's rating where it counts more games (each set's WatchSets merge); "No" forgets
+     it, as a Reset means to, and the watch takes this device's progress at the next sync. ---- */
+  let hbusy=false;
+  function mergeHistory(h,dry){ let n=0;
+    for(const k in WatchSets.src){ const s=WatchSets.src[k]; if(typeof s.merge==='function') try{ n+=s.merge(h,dry)||0 }catch(e){ console.error('[native] watch history',k,e) } }
+    return n }
+  async function watchHistory(){
+    if(!app||!WB||typeof WB.getHistory!=='function'||hbusy||offered) return; hbusy=true;
+    try{
+      const h=((await WB.getHistory())||{}).history;
+      if(!h||h.kind!=='history'||!h.recs) return;
+      const n=mergeHistory(h,true);
+      if(!n){ await WB.clearHistory(); return }
+      await new Promise(done=>whenFree(()=>sheet(`<h2>Bring in your watch’s progress?</h2><p>Your Apple Watch has ${esc(plural(n,'result','results'))} this ${esc(dev.name)} doesn’t. Was the app reinstalled, or its progress reset?</p><p class="note">Bring them in: they join your progress here, and the watch keeps them. No: this ${esc(dev.name)}’s progress stays as it is, and the watch follows it (it keeps a copy).</p>`,
+        [['Bring them in','yes'],['No','no']],async a=>{
+          try{ if(a==='yes'){ mergeHistory(h,false); dirty=true; soon(2000) } await WB.clearHistory() }catch(e){ console.error('[native] watch history',e) }
+          done(); watchSync() })));
+    }catch(e){ console.error('[native] watch history',e) }
+    finally{ hbusy=false }
   }
   /* which device: asked once at start, before the first card names it */
   async function detect(){
@@ -411,11 +437,13 @@ window.Native=(()=>{
         try{ WB.addListener('watch',a=>{ if(a&&a.installed) wsoon(1000) }) }catch(e){}   // a watch app just installed: send it the progress (app 23 Nov 2026)
         /* a file or a widget's link (roadmap #34): what waited from the start, after the restore offer, then each new one */
         offerRestoreDone.then(incoming);
+        offerRestoreDone.then(watchHistory);   // a history that came while the app was closed (option B)
+        try{ WB.addListener('history',()=>watchHistory()) }catch(e){}
         try{ WB.addListener('incoming',()=>incoming()) }catch(e){} }
     };
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   }
-  const api={app,start,verdict,plan,message,watchSync,buildState,backup,changed,askReminder,restore,saveFile,openExternal,print,canPrint,
+  const api={app,start,verdict,plan,message,watchSync,watchHistory,buildState,backup,changed,askReminder,restore,saveFile,openExternal,print,canPrint,
     glance,sendGlance,share,canShare,incoming,take,get cfg(){ return Object.assign({},cfg) },
     get device(){ return dev.kind },
     reloadPage:()=>location.reload(), go:u=>{ location.href=u }};   /* replaceable in tests (jsdom can't reload or navigate) */
