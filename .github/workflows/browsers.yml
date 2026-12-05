@@ -41,6 +41,9 @@ jobs:
       - name: Dialogs with the keyboard in ${{ matrix.browser }} (focus in, Tab kept inside, named, Escape, focus back)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node dialogs.js ${{ matrix.browser }}
+      - name: A phone on its side in ${{ matrix.browser }} (852x393 and 667x375; the board a left column above the bar, upright phones and iPads unchanged)
+        if: ${{ !github.event.inputs.base }}
+        run: cd tests/browser && node landscape.js ${{ matrix.browser }}
       - name: Mobile reader in ${{ matrix.browser }} (iPhone 15 portrait/landscape, iPhone SE, iPad mini, iPad)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node reader.js ${{ matrix.browser }} out/${{ matrix.browser }}/reader
