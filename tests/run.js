@@ -2281,7 +2281,9 @@ section('t68: Analyze — Save drills near the top; saved sets: remove one set, 
   assert(card&&rep.innerHTML.indexOf('class="card asave"')<rep.innerHTML.search(/<span class="label">(<span class="qglue">)?Results/),'Save drills sits above the results');
   const sets0=A.drillSets();
   assert(sets0.length===2&&sets0.every(s=>s.old)&&!sets0.some(s=>/pack/i.test(s.label)),'older drills are grouped by source (OTB, Lichess); a pack’s drills are not offered');
-  $('a-savedrills').click(); await sleep(400);
+  /* the save re-searches every drill before it stores the set (verifyDrill): wait for the set, not a fixed 400 ms, which a
+     slow CI runner overran (PR #71's run: set was null) */
+  $('a-savedrills').click(); { const t0=Date.now(); while(!(w.Store.get('adrill-sets')||[]).length&&Date.now()-t0<15000) await sleep(20) } await sleep(20);
   const D1=w.Store.get('adrills'), set=w.Store.get('adrill-sets');
   const mine=D1.filter(d=>d.b&&d.b.includes(set[0].id));
   assert(set.length===1&&mine.length>0&&/club\.pgn/.test(set[0].label),'a save makes one set holding its drills ('+mine.length+')');
