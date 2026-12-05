@@ -2460,7 +2460,10 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
   key('Home'); assert(G.p===0,'Home: the start'); key('End'); assert(G.p===10,'End: the end'); key('ArrowLeft'); assert(G.p===9,'← back one');
   $('gv-moves').querySelector('[data-ply="3"]').click(); assert(G.p===3,'a tap on a move goes there');
   assert(w.Keys.map('game').f&&w.Keys.map('game').ArrowLeft&&w.Keys.map('game').Home,'keys: ← → Home End F (the shared keymap)');
-  w.location.hash=`#game?id=${encodeURIComponent(id)}&ply=6&from=analyze`; await sleep(60);
+  /* wait for the game view to be redrawn for the new link, not a fixed 60 ms (main's CI at b918563 overran it: the next
+     line's [data-gvdrill] was still null) */
+  w.location.hash=`#game?id=${encodeURIComponent(id)}&ply=6&from=analyze`;
+  { const t0=Date.now(); while(!(w.GameView.state.p===6&&$('gv-back').getAttribute('href')==='#analyze'&&$('gv-actions').querySelector('[data-gvdrill]'))&&Date.now()-t0<8000) await sleep(20) }
   assert(w.GameView.state.p===6&&$('gv-back').getAttribute('href')==='#analyze','a new link to the same game opens it at its move again');
   $('gv-actions').querySelector('[data-gvdrill]').click(); await sleep(100);
   assert(w.document.body.dataset.view==='drills'&&w.DrillsTab.state.cur&&w.DrillsTab.state.cur.fen===BC1.real,'Train this drill opens it in Drills');
