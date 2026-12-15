@@ -538,6 +538,10 @@ th.num{white-space:normal}   /* a heading wraps rather than run into the next on
 @media (max-width:359px){#openings .otrain.pin #o-tools:not(.more)>#o-back{display:none}#openings .otrain.pin #o-tools.more>#o-back{order:20}}
 #openings .otrain.pin #o-more{display:inline-flex!important}
 #openings .otrain.pin #o-tools.bbar #o-more,#o-tools.bbar #o-more{display:none!important}   /* 14 Nov: the shared bottom bar has its own ⋯ */
+/* 15 Dec 2026 (his ask: "should look like the Proph one"): Redo line and Retry the miss in the phone's bottom bar are
+   Proph's bordered buttons, a tinted pill beside the filled Next line, instead of bare words in the bar */
+#o-tools.bbar #o-endredo,#o-tools.bbar #o-endretry{background:color-mix(in srgb,var(--primary) 16%,transparent);border-color:transparent;color:var(--head)}
+#o-tools.bbar #o-endredo:disabled,#o-tools.bbar #o-endretry:disabled{background:color-mix(in srgb,var(--muted) 12%,transparent);color:var(--muted)}
 #openings .otrain.pin #o-endhere,#openings .otrain.pin #o-flip,#openings .otrain.pin #o-type{display:none}
 #openings .otrain.pin #o-tools.more{flex-wrap:wrap}
 #openings .otrain.pin #o-tools.more>#o-endhere,#openings .otrain.pin #o-tools.more>#o-flip,#openings .otrain.pin #o-tools.more>#o-type{display:inline-flex;order:20}
