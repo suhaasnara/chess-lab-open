@@ -548,7 +548,12 @@ th.num{white-space:normal}   /* a heading wraps rather than run into the next on
 #openings .otrain.pin #o-tools.more>#o-endhere,#openings .otrain.pin #o-tools.more>#o-flip,#openings .otrain.pin #o-tools.more>#o-type{display:inline-flex;order:20}
 #openings .otrain.pin #o-tools.more>#o-more{background:var(--callout);border-color:var(--blue)}
 #openings .otrain.pin #o-hint:disabled,#openings .otrain.pin #o-tools.done>#o-back{display:none}
-#openings .otrain.pin #o-back{font-size:0;min-width:44px}#openings .otrain.pin #o-back::before{content:"↶";font-size:1.15rem}
+/* 18 Dec 2026 (his ask: "the usual default undo symbol"): Take back's icon is a drawn U-turn arrow, like iOS's undo; the
+   text glyph ↶ fell back to a thin hook on iOS. Laptops keep the words only; the phone bar shows the icon only */
+#o-back .bico{display:none}
+#openings .otrain.pin #o-back{min-width:44px;padding-inline:0}
+#openings .otrain.pin #o-back .bico{display:inline-block;width:22px;height:22px;margin:0;vertical-align:middle}
+#openings .otrain.pin #o-back .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #openings .otrain.pin #o-prev{order:9;margin-left:auto}#openings .otrain.pin #o-newline{order:10;padding-inline:12px;white-space:nowrap}#openings .otrain.pin #o-next{order:11}
 #openings .otrain.pin #o-readslot{display:none}
 #openings .otrain.pin .cnotes{max-height:none;overflow:visible}
