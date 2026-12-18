@@ -47,21 +47,32 @@ function session(label,done,total,note){
 }
 /* The toolbar under a board is never cut off by the bottom of the window: if it would be, the board shrinks just enough
    for it to fit; if that would make the board smaller than 300px, the toolbar moves fully below the fold instead.
-   Laptops only (on phones the page stacks and scrolls). Sets --bfit on the board's wrapper. (Chess Lab v46.) */
+   Laptops only (on phones the page stacks and scrolls). Sets --bfit on the board's wrapper. (Chess Lab v46.)
+   18 Dec 2026 (kit v140, his laptop screenshots): it also fits when the toolbar is already wholly below the window (an eval
+   bar or a result line that shows at the end of a line pushes it there; it used to give up, so the page had to scroll to
+   reach Next); it refits when anything in the board's column changes, not only the toolbar; it measures again after a
+   change (the row can rewrap at the new width); and where the toolbar is the fixed bottom bar (touch screens in landscape,
+   short windows) the board and what sits under it end 8 px above the bar. */
 function fitBoard(wrapSel,ctlSel){
   const fit=()=>{ const w=document.querySelector(wrapSel), c=document.querySelector(ctlSel); if(!w||!c) return;
     w.style.removeProperty('--bfit'); c.style.marginTop='';
     if(!w.offsetParent||innerWidth<=860||!c.offsetHeight) return;
     const b=w.querySelector('.board'); if(!b) return;
-    const y=scrollY, vh=innerHeight, top=c.getBoundingClientRect().top+y, bot=top+c.offsetHeight;
-    if(bot<=vh-8||top>=vh) return;   // fits, or already wholly below the fold
-    const size=b.getBoundingClientRect().width-(bot-(vh-12));
-    if(size>=300){ w.style.setProperty('--bfit',Math.floor(size)+'px'); const nb=c.getBoundingClientRect().top+y+c.offsetHeight; if(nb>vh-8) w.style.setProperty('--bfit',Math.floor(size-(nb-(vh-12)))+'px') }
-    else c.style.marginTop=(vh-top+16)+'px' };
+    const y=scrollY, fixed=getComputedStyle(c).position==='fixed', lim=fixed?c.getBoundingClientRect().top-8:innerHeight-12;
+    /* the fixed bar: the wrapper's parts that come before the toolbar (the board, captured pieces, eval bar, a status line) */
+    const before=()=>[...w.children].filter(e=>e!==c&&!e.contains(c)&&(e.compareDocumentPosition(c)&4)&&e.offsetParent&&getComputedStyle(e).position!=='fixed');
+    const end=()=>fixed?Math.max(b.getBoundingClientRect().bottom,...before().map(e=>e.getBoundingClientRect().bottom)):c.getBoundingClientRect().bottom;
+    for(let i=0;i<3;i++){ const over=end()+y-lim; if(over<=0.5) return;
+      const size=Math.floor(b.getBoundingClientRect().width-over);
+      if(size<300){ w.style.removeProperty('--bfit'); const top=c.getBoundingClientRect().top+y;
+        if(!fixed&&top<innerHeight) c.style.marginTop=(innerHeight-top+16)+'px'; return }
+      w.style.setProperty('--bfit',size+'px') } };
   let q=false; const later=()=>{ if(q) return; q=true; requestAnimationFrame(()=>{ q=false; fit() }) };
   addEventListener('resize',later); addEventListener('hashchange',()=>setTimeout(later,50));
-  const c=document.querySelector(ctlSel); if(c&&window.MutationObserver) new MutationObserver(later).observe(c,{childList:true,subtree:true,characterData:true});
-  if(window.MutationObserver) new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:['data-size','data-view']});
+  if(window.MutationObserver){ const w=document.querySelector(wrapSel), c=document.querySelector(ctlSel), o={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','class']};
+    if(w) new MutationObserver(later).observe(w,o); if(c&&!(w&&w.contains(c))) new MutationObserver(later).observe(c,o);   /* not style: fit() sets --bfit and the margin itself */
+    new MutationObserver(later).observe(document.body,{attributes:true,attributeFilter:['data-size','data-view']}) }
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(later);
   later();
 }
 /* A labelled drop-down (Endgames' category on both sites): pick('Category','group',[[value,label]…],current) -> HTML.
