@@ -208,5 +208,6 @@ module.exports=async H=>{
     assert(!d.querySelector('#x-menu .xph a'),'no item sits alone above the groups');
     assert(d.querySelectorAll('#x-menu .xgrp:not(.xph):not(.xphg)').length===4,'still four columns on a laptop');
     const r=d.getElementById('o-endredo'); assert(r&&r.querySelector('svg.bico')&&r.querySelector('.lbl'),'Redo line has the circular-arrow icon beside its word');
+    const tb=d.getElementById('o-back'); assert(tb&&tb.querySelector('svg.bico')&&tb.querySelector('.lbl').textContent==='Take back','Take back carries a drawn undo icon, its words kept for VoiceOver (18 Dec 2026)');
   }
 };
