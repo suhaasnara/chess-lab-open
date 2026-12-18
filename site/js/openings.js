@@ -380,6 +380,7 @@ async function opponentMove(){
   S.log.push({san:m.san,uci:m.from+m.to+(m.promotion||''),who:'opp',before:fen}); S.fens.push(S.g.fen());
   S.phase='await'; S.busy=false; S.hintStage=0; S.browse=null;
   draw();
+  { const over=gameEnd(); if(over) return endLine(over); }
   /* the file has no move for you after this reply (a side line that stops on the opponent's move): the line ends here,
      as on the private site, instead of asking for a move nothing can be judged against (11 Nov 2026) */
   if(S.op.rep&&!repMovesAt(S.g.fen()).length) return endLine(`Your prep stops here, after ${m.san}.`);
@@ -496,10 +497,29 @@ async function accept(fen,m,uci,good,score,noteText,lid){
   draw(); board.flash([m.from,m.to],'good');
   status('good',score>=1?`${m.san} ✓`:`${m.san} — half credit`,noteText||'');
   renderSide(); renderEval();
+  { const over=gameEnd(); if(over) return endLine(over); }
   if(S.userMoves>=lineMax()) return endLine('Line complete.');
   const id=S.lineId, n=S.log.length;   /* only for this line and this move: Next line or a take back in the meantime cancels the reply */
   setTimeout(()=>{ if(S.lineId===id&&S.log.length===n&&S.phase==='await'&&S.g.turn()!==myColor()) opponentMove() },650);
 }
+
+/* ---------- The game itself ends the line (18 Dec 2026) ----------
+   A line used to run on through a repetition (Qe4+ Qe6 Qd4 Qd6 … to the line length) or past mate. Threefold repetition
+   (FIDE Laws art. 9.2): the same position for the third time, not necessarily in a row: the same pieces on the same
+   squares, the same side to move, the same castling rights, and the same en passant capture. An en passant square
+   counts only when a capture there is legal (chess.js writes it after every double step). It is counted over S.fens,
+   every position of the line: S.g loses its history after a take back. */
+function posKey(fen){ const t=fen.split(' ');
+  if(t[3]!=='-'&&!new Chess(fen).moves({verbose:true}).some(m=>m.flags.includes('e'))) t[3]='-';
+  return t.slice(0,4).join(' ') }
+function threefold(){ const k=posKey(S.fens[S.fens.length-1]); let n=0; for(const f of S.fens) if(posKey(f)===k) n++; return n>=3 }
+function gameEnd(){ const g=S.g;
+  if(g.in_checkmate()) return 'Checkmate.';
+  if(g.in_stalemate()) return 'Stalemate: a draw.';
+  if(threefold()) return 'Draw by threefold repetition: the same position came up three times.';
+  if(g.insufficient_material()) return 'Draw: neither side can mate.';
+  if(g.in_draw()) return 'Draw by the 50-move rule.';
+  return null }
 
 /* ---------- Take back: your last move and the reply to it ---------- */
 function lastMine(){ for(let i=S.log.length-1;i>=0;i--){ const w=S.log[i].who; if(w==='me') return i; if(w!=='opp') return -1 } return -1 }
