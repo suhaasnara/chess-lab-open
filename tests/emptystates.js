@@ -16,11 +16,13 @@ module.exports=async H=>{
     w.location.hash='#blundercheck'; await sleep(60);
     const b=d.querySelector('#bc-list #bc-analyze');
     assert(b&&b.getAttribute('href')==='#analyze?focus=user','Blunder check with nothing saved: the same button');
-    w.location.hash='#analyze?focus=user'; await sleep(200);
+    /* wait for the focus, not a fixed 200 ms (main's CI at 322fe89 overran it) */
+    const focused=async()=>{ const t0=Date.now(); while(!(d.activeElement===d.getElementById('a-user')&&d.body.dataset.view==='analyze')&&Date.now()-t0<8000) await sleep(20) };
+    w.location.hash='#analyze?focus=user'; await focused();
     assert(d.activeElement===d.getElementById('a-user')&&d.body.dataset.view==='analyze','it opens Analyze my games with the username box focused');
     w.location.hash='#today'; await sleep(60);
     d.getElementById('a-site').value='pgn'; d.getElementById('a-site').dispatchEvent(new w.Event('change'));
-    w.location.hash='#analyze?focus=user'; await sleep(200);
+    w.location.hash='#analyze?focus=user'; await focused();
     assert(d.getElementById('a-site').value==='lichess'&&d.activeElement===d.getElementById('a-user'),'a PGN file chosen before: back to Lichess, whose box it is');
     w.close();
   }
