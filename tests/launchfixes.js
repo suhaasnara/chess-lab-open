@@ -30,13 +30,15 @@ module.exports=async H=>{
     w.location.hash='#tactics'; await w.TacticsTab.ensure(); await sleep(30);
     const T=w.TacticsTab, z=T.lib.find(x=>x.rating&&x.moves.length>=4), rec=()=>(w.Store.get('tactics-progress')||{})[z.id];
     T.load(z); await sleep(30);
+    /* the reply waits 450 ms: hold it here, so a slow runner can't close the window under test (18 Dec 2026) */
+    const realST=w.setTimeout, held=[]; w.setTimeout=(f,ms,...a)=>ms===450?(held.push(f),0):realST(f,ms,...a);
     const u=z.moves[1]; await T.userMove(u.slice(0,2),u.slice(2,4)); await sleep(10);
     assert(T.state.wait===true,'Tactics: after a right move, the page waits for the reply');
     T.hint(); await sleep(10);
     assert(!T.state.usedHint&&!rec(),'… a Hint pressed then does nothing (it used to read the reply as your move and record a miss)');
     const r=z.moves[2]; await T.userMove(r.slice(0,2),r.slice(2,4)); await sleep(10);
     assert(T.state.step===2,'… and a tap cannot play the reply for them');
-    await sleep(500);
+    w.setTimeout=realST; assert(held.length===1,'one reply was on its timer'); held.forEach(f=>f()); await sleep(10);
     assert(!T.state.wait&&T.state.step===3,'the reply comes, and it is your move again');
     T.hint(); await sleep(10); assert(T.state.usedHint,'Hint works again on your move');
     /* a held letter key acts once */

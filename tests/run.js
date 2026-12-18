@@ -2,7 +2,11 @@ const crypto=require('crypto');
 /* Think Ahead — headless tests (jsdom), run with: npm test */
 'use strict';
 const H=require('./harness');
-const {makePage,sleep,assert,section,openGame}=H;
+const {makePage,sleep,until,assert,section,openGame}=H;
+/* Save drills has finished: its button says what it did (analyze.js saveNow). It reads the drill list, checks each
+   candidate with the engine, then writes the list: a check before that end reads too early, and a test that writes
+   drills of its own meanwhile is overwritten (t74 on a loaded runner, 18 Dec 2026) */
+const drillsSaved=w=>until(()=>{ const b=w.document.getElementById('a-savedrills'); return !!b&&/^(Saved|Already saved|Nothing to save)/.test(b.textContent) },15000);
 const fs=require('fs'), path=require('path');
 
 (async()=>{
@@ -2095,7 +2099,7 @@ section('t60: Blind tactics — the stored set replays, filters, first-try scori
   assert(!S.gaveUp,'G does nothing while typing in the box');
   inp.blur(); w.dispatchEvent(new w.KeyboardEvent('keydown',{key:'g',bubbles:true})); await sleep(20);
   assert(S.gaveUp&&S.review&&S.review.length===8+z3.sol.length+1,'G gives up: the hidden moves and the solution play on the board');
-  await sleep(650*(S.review.length)+100);
+  await until(()=>S.ri===S.review.length-1,650*S.review.length+8000);   /* the playback's end, not its nominal time (18 Dec 2026) */
   const end=new w.Chess(S.puzzleFen); for(const u of z3.sol) end.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
   const now=new w.Chess(S.review[S.ri].fen);
   assert(S.ri===S.review.length-1&&now.fen()===end.fen(),'… ending on the final position');
@@ -2438,7 +2442,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
   const links=[...$('a-report').querySelectorAll('a[href^="#game?"]')].map(a=>decodeURIComponent(a.getAttribute('href')));
   assert(links.includes(`#game?id=${id}&ply=6&from=analyze`),'the costliest moment opens the game at the move ('+links.slice(0,3).join(' ')+')');
   /* save the drills, then open the game view from Drills */
-  $('a-savedrills').click(); await sleep(300);
+  $('a-savedrills').click(); await drillsSaved(w);
   const dr=S.get('adrills').find(x=>x.id!=='aold00001'&&x.played==='Ba4')||S.get('adrills').find(x=>x.played==='Ba4');
   assert(dr&&dr.g===id&&dr.ply===6,'saved drills carry their game and move');
   w.location.hash='#drills'; await sleep(60); w.DrillsTab.load(dr);
@@ -2497,7 +2501,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
     const {w:w4}=await makePage({beforeLoad:x=>{ for(const k in ls) x.localStorage.setItem(k,ls[k]) }});
     w4.location.hash='#analyze'; await sleep(150);
     assert(/Ke2/.test(w4.document.getElementById('a-report').textContent),'restored: the same costliest moment');
-    w4.document.getElementById('a-savedrills').click(); await sleep(300);
+    w4.document.getElementById('a-savedrills').click(); await drillsSaved(w4);
     const d4=w4.Store.get('adrills')[0]; assert(d4&&d4.played==='Ke2'&&d4.best==='e1g1'&&d4.g==='lich0001'&&d4.url==='https://lichess.org/lich0001','drills saved from a restored report: the best move, the game, the Lichess link');
     await openGame(w4,'lich0001',8);
     assert(/Lichess game/.test(w4.document.getElementById('gv-ext').textContent)&&!w4.document.getElementById('gv-ext').hidden&&/Stockfish preferred O-O/.test(w4.document.getElementById('gv-status').textContent),'the game view links the Lichess game and names the best move (O-O)'); }
@@ -2509,7 +2513,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
     const s5=w5.Store.get('agames');
     assert(s5&&s5.last===null&&!Object.keys(s5.g).length,'storage full: no report kept (no drill points to these games yet)');
     assert(/Storage on this device is full/.test(w5.document.getElementById('a-note').textContent),'the note says so');
-    w5.document.getElementById('a-savedrills').click(); await sleep(300);
+    w5.document.getElementById('a-savedrills').click(); await drillsSaved(w5);
     const gid=w5.Store.get('adrills')[0].g; assert(gid&&w5.Store.get('agames').g[gid]&&w5.Store.get('agames').g[gid].ev,'saving drills still keeps their game (with its evals)'); }
 }
 
@@ -2558,7 +2562,7 @@ section('t74: Analyze — the engine’s first choice is never a mistake; drills
   assert(!D.some(d=>d.played===moves[14])&&/left out/.test(btn.textContent),'a candidate whose game move is as good as the best on the deeper look is left out, and the button says so');
   const real=D.find(d=>d.played===moves[16]);
   assert(real&&real.best==='a2a3'&&real.v===1&&real.g,'a real mistake is saved with the checked best move (PGN drills had none)');
-  const n1=calls.length; w.Store.put('adrills',[]); A.rerender(); $('a-savedrills').click(); await sleep(300);
+  const n1=calls.length; w.Store.put('adrills',[]); A.rerender(); $('a-savedrills').click(); await drillsSaved(w);
   assert(!calls.slice(n1).some(c=>c[1]===16),'saving again asks the engine nothing twice (adrill-verify)');
   /* a drill saved before the check: the game move is looked at before "find something better" */
   const fenQ=fens[10];
@@ -2567,7 +2571,8 @@ section('t74: Analyze — the engine’s first choice is never a mistake; drills
   w.Store.put('adrills-progress',{});
   w.DrillsTab.refresh(); w.DrillsTab.load(w.Store.get('adrills')[0]); await sleep(30);
   const dm=$('d-status');
-  await w.DrillsTab.userMove('d1','a4'); await sleep(100);
+  await w.DrillsTab.userMove('d1','a4');
+  await until(()=>dm.className.includes('good')&&(w.Store.get('adrills')[0]||{}).gameBest===true&&((w.Store.get('adrills-progress')||{}).aOLD00001||{}).ok===true);   /* the save, not a fixed 100 ms (18 Dec 2026) */
   assert(dm.className.includes('good')&&/not a mistake/.test(dm.textContent)&&!/Find something better/.test(dm.textContent),'an older drill whose game move is best: accepted, with "not a mistake after all" instead of "Find something better"');
   assert(w.Store.get('adrills')[0].gameBest===true&&w.Store.get('adrills-progress').aOLD00001.ok===true&&w.Store.get('adrills').length===2,'the drill stays, marked, and counts as solved');
   w.DrillsTab.load(w.Store.get('adrills')[0]); await sleep(30);
