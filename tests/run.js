@@ -2468,7 +2468,9 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
   $('gv-actions').querySelector('[data-gvdrill]').click(); await sleep(100);
   assert(w.document.body.dataset.view==='drills'&&w.DrillsTab.state.cur&&w.DrillsTab.state.cur.fen===BC1.real,'Train this drill opens it in Drills');
   /* a game that isn't kept */
-  w.location.hash='#game?id=nope'; await sleep(60);
+  /* wait for the page to show it, not a fixed 60 ms (main's CI at 7fb7ff3 overran it, as t73's check above did at b918563) */
+  w.location.hash='#game?id=nope';
+  { const t0=Date.now(); while(!(!$('gv-empty').hidden&&$('gv-main').hidden)&&Date.now()-t0<8000) await sleep(20) }
   assert(!$('gv-empty').hidden&&$('gv-main').hidden&&/isn’t kept on this device/.test($('gv-empty').textContent),'an unknown game: a plain explanation, no broken board');
 
   /* a reload: the report comes back from the kept games, no fetch and no engine */
