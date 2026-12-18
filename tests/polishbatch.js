@@ -48,7 +48,7 @@ module.exports=async H=>{
     assert(w.Keys.map('tactics').g&&w.Keys.map('tactics').ArrowLeft,'G and ← → are in the keymap (the ? list)');
   }
 
-  section('t100: due counts on the tabs and on Today; Drills’ Next in review order (roadmap #275)');
+  section('t100: due counts in Extra and on Today, none on the tab row; Drills’ Next in review order (roadmap #275)');
   {
     const {w}=await makePage(); const d=w.document, DAY=864e5, now=Date.now();
     const fen='r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
@@ -58,17 +58,16 @@ module.exports=async H=>{
     w.Store.put('adrills-progress',{a2:{tries:1,ok:false,okN:0,t:now-DAY-1000},a3:{tries:1,ok:true,okN:1,t:now-4*DAY},a4:{tries:1,ok:true,okN:1,t:now},a5:{tries:1,ok:false,okN:0,t:now-2*DAY},a6:{tries:1,ok:false,okN:0,t:now}});
     w.Store.put('endgame-progress',{q1:{tries:1,ok:false,t:now-2*DAY}});
     await sleep(20);
-    const tab=d.querySelector('#tabs .inner > a[data-view="drills"] .duebadge');
-    assert(tab&&tab.textContent.replace(/\s+/g,' ').trim()==='2 due'&&/^2/.test(tab.firstChild.textContent),'the Drills tab shows 2 (a miss from yesterday and a solve 4 days old; not today’s, not Punish)');
-    const eg=d.querySelector('#x-menu a[data-view="endgames"] .duebadge'), xb=d.querySelector('#x-btn .duebadge');
-    assert(eg&&eg.textContent==='1 due'&&xb&&/^1/.test(xb.textContent),'Endgames in Extra says “1 due”, and Extra’s button carries it');
+    assert(!d.querySelector('#tabs .duebadge'),'no count on the tab row: not on Drills, not on Extra’s button (18 Dec 2026)');
+    const eg=d.querySelector('#x-menu a[data-view="endgames"] .duebadge');
+    assert(eg&&eg.textContent==='1 due','Endgames in Extra says “1 due”');
     assert(!d.querySelector('#x-menu a[data-view="blind"] .duebadge'),'nothing on a section with nothing due');
     w.location.hash='#today'; await sleep(80);
     const card=d.getElementById('td-due');
     assert(card&&/Drills\s*2 drills due/.test(card.textContent)&&/Endgames\s*1 endgame due/.test(card.textContent)&&card.querySelector('a[href="#endgames"]'),'Today has a Due for review card with each section and a link to it');
     /* a result changes the counts at once */
     const p=w.Store.get('adrills-progress'); p.a2={tries:2,ok:true,okN:1,t:Date.now()}; w.Store.put('adrills-progress',p); await sleep(20);
-    assert(/^1/.test(d.querySelector('#tabs .inner > a[data-view="drills"] .duebadge').textContent),'after a review the tab’s count goes down');
+    assert(w.DueTabs.counts().drills===1,'after a review the Drills count goes down at once');
     p.a2.t=now-DAY-1000; p.a2.ok=false; p.a2.okN=0; w.Store.put('adrills-progress',p);
     w.location.hash='#drills'; await sleep(80);
     assert(/· 2 due/.test(d.getElementById('d-listlabel').textContent)&&d.querySelectorAll('#d-list .tag.info').length===2,'Drills’ list says how many are due and tags them');
