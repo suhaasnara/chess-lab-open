@@ -2447,7 +2447,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
   assert(dr&&dr.g===id&&dr.ply===6,'saved drills carry their game and move');
   w.location.hash='#drills'; await sleep(60); w.DrillsTab.load(dr);
   const gl=$('d-gamelink'); assert(gl&&decodeURIComponent(gl.getAttribute('href'))===`#game?id=${id}&ply=6&from=drills`,'Drills: "open the game at this move"');
-  w.location.hash=gl.getAttribute('href'); await sleep(80);
+  await openGame(w,id,6,'drills');   /* the link's own address (checked above), drawn: not a fixed 80 ms (18 Dec 2026) */
   const G=w.GameView.state;
   assert(w.document.body.dataset.view==='game'&&!$('game').hidden&&!$('gv-main').hidden,'the game view is on screen');
   assert(w.document.querySelector('nav.tabs a[data-view="analyze"]').getAttribute('aria-current')==='page','it belongs to Analyze my games (the tab is marked)');
