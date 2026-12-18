@@ -74,6 +74,9 @@ async function makePage(opts={}){
   return {dom,w};
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* wait for the page, not a fixed time: f() is checked every 20 ms, up to ms (8 s); returns f()'s last answer. A slow CI
+   runner overran fixed sleeps in a different test on each run (18 Dec 2026) */
+const until=async(f,ms=8000)=>{ const t=Date.now(); while(Date.now()-t<ms){ if(f()) return true; await sleep(20) } return !!f() };
 let failures=0;
 function assert(cond,msg){ if(cond){ console.log('   ok -',msg) } else { failures++; console.log('   FAIL -',msg) } }
 function section(name){ console.log('\n== '+name) }
@@ -89,4 +92,4 @@ async function openGame(w,id,ply,from){
   while(!drawn()&&Date.now()-t0<8000) await sleep(20);
   return drawn();
 }
-module.exports={makePage,sleep,assert,section,openGame,get failures(){return failures},SITE};
+module.exports={makePage,sleep,until,assert,section,openGame,get failures(){return failures},SITE};
