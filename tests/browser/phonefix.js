@@ -122,13 +122,17 @@ const SIZES=[['iPhone 13',390,664,true],['iPhone SE',320,568,true],['iPad uprigh
     } else check('Reader: a Read button is offered on the endgame solution (phone)',false);
     await page.context().close() }
 
-  /* ---------- stage 2: one chip, the tab row's edge, Blind tactics without the move count ---------- */
+  /* ---------- stage 2: the facts under a title, the tab row's edge, Blind tactics without the move count ---------- */
   { const page=await open(390,664,true,'#tactics'); await page.waitForSelector('#t-list button',{timeout:20000}).catch(()=>{}); await page.click('#t-next').catch(()=>{}); await sleep(800);
     const chips=await page.evaluate(()=>{ const c=[...document.querySelectorAll('#t-head .ohchips>span')].filter(x=>x.offsetParent); const h=c.map(x=>Math.round(x.getBoundingClientRect().height));
-      const inner=c.flatMap(x=>[...x.querySelectorAll('span')]).filter(x=>parseFloat(getComputedStyle(x).borderTopWidth)>0).length;
+      const inner=c.flatMap(x=>[x,...x.querySelectorAll('span')]).filter(x=>{ const s=getComputedStyle(x); return parseFloat(s.borderTopWidth)>0||!/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) }).length;
+      const first=c.filter(x=>Math.abs(x.getBoundingClientRect().top-c[0].getBoundingClientRect().top)<2), mid=first.map(x=>{ const r=x.getBoundingClientRect(); return Math.round(r.top+r.height/2) });
+      const ttl=document.querySelector('#t-head h2').getBoundingClientRect().left, textLeft=x=>{ const rg=document.createRange(); rg.selectNodeContents(x); return rg.getClientRects()[0].left };
+      const starts=c.filter((x,k)=>k===0||x.getBoundingClientRect().top>c[k-1].getBoundingClientRect().top+2).map(x=>Math.round(textLeft(x)-ttl));
       const t=document.querySelector('nav.tabs a'), rg=document.createRange(); rg.selectNodeContents(t);
-      return {n:c.length,heights:[...new Set(h)],inner,tab:Math.round(rg.getBoundingClientRect().left),board:Math.round(document.querySelector('#t-board').getBoundingClientRect().left)} });
-    check('Tactics: every chip is the same height, none has an outline inside it',chips.n>1&&chips.heights.length===1&&chips.heights[0]>=28&&!chips.inner,JSON.stringify(chips));
+      return {n:c.length,heights:[...new Set(h)],inner,mids:[...new Set(mid)],starts,tab:Math.round(rg.getBoundingClientRect().left),board:Math.round(document.querySelector('#t-board').getBoundingClientRect().left)} });
+    check('Tactics: the facts under the title are plain text (no pills), centred on one line, each line starting on the title\'s edge',
+      chips.n>1&&chips.heights.length===1&&!chips.inner&&chips.mids.length===1&&chips.starts.every(d=>Math.abs(d)<=1),JSON.stringify(chips));
     check('The first tab starts on the same left edge as the board',Math.abs(chips.tab-chips.board)<=1,`tab ${chips.tab}, board ${chips.board}`);
     await page.context().close() }
   { const page=await open(390,664,true,'#blind'); await page.waitForSelector('#bl-root [data-b="next"]',{timeout:20000}).catch(()=>{}); await sleep(800);
