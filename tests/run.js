@@ -2,7 +2,7 @@ const crypto=require('crypto');
 /* Think Ahead — headless tests (jsdom), run with: npm test */
 'use strict';
 const H=require('./harness');
-const {makePage,sleep,assert,section}=H;
+const {makePage,sleep,assert,section,openGame}=H;
 const fs=require('fs'), path=require('path');
 
 (async()=>{
@@ -2482,7 +2482,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
   assert(engine===0,'no engine for that');
   assert([...rep.querySelectorAll('a[href^="#game?"]')].some(a=>decodeURIComponent(a.getAttribute('href'))===`#game?id=${id}&ply=6&from=analyze`),'its links still open the game');
   assert(rep.querySelector('.asave')&&/club\.pgn/.test(rep.querySelector('.aset').textContent),'its Save card and sets are there');
-  w2.location.hash=`#game?id=${encodeURIComponent(id)}&ply=6`; await sleep(60);
+  await openGame(w2,id,6);
   assert(w2.GameView.state.p===6&&/\?\?/.test(w2.document.querySelector('#gv-moves .gvfocus').textContent),'the game view works after a reload too');
 
   /* a Lichess game with server analysis: the best moves come back too */
@@ -2499,7 +2499,7 @@ section('t73: the games you analyzed are kept (js/agames.js): every drill and co
     assert(/Ke2/.test(w4.document.getElementById('a-report').textContent),'restored: the same costliest moment');
     w4.document.getElementById('a-savedrills').click(); await sleep(300);
     const d4=w4.Store.get('adrills')[0]; assert(d4&&d4.played==='Ke2'&&d4.best==='e1g1'&&d4.g==='lich0001'&&d4.url==='https://lichess.org/lich0001','drills saved from a restored report: the best move, the game, the Lichess link');
-    w4.location.hash='#game?id=lich0001&ply=8'; await sleep(60);
+    await openGame(w4,'lich0001',8);
     assert(/Lichess game/.test(w4.document.getElementById('gv-ext').textContent)&&!w4.document.getElementById('gv-ext').hidden&&/Stockfish preferred O-O/.test(w4.document.getElementById('gv-status').textContent),'the game view links the Lichess game and names the best move (O-O)'); }
 
   /* storage full: the games your drills come from are kept, the report isn't, and the note says so */

@@ -6,7 +6,7 @@
 const path=require('path');
 
 module.exports=async H=>{
-  const {assert,section,makePage,sleep}=H;
+  const {assert,section,makePage,sleep,openGame}=H;
   const A=require(path.join(__dirname,'..','site','shared','advice.js'));
   const Acc=require(path.join(__dirname,'..','site','shared','accuracy.js'));
   const F=require('./fixtures/advice.json');
@@ -97,7 +97,7 @@ module.exports=async H=>{
     assert(w.AGames.saveRun({site:'pgn',user:'',games:[game]},new Map([['t150',evs]]))==='ok'&&!S.get('agames').g.t150.pv&&same(w.AGames.lines(w.AGames.get('t150')),game.pv),
       'the kept game doesn’t repeat it: AGames.lines reads it from pgn-evals');
 
-    w.location.hash='#game?id=t150&ply=6'; await sleep(80);
+    await openGame(w,'t150',6);
     const G=w.GameView.state, st=()=>$('gv-status');
     assert(/4\.h3\?\?/.test(st().textContent)&&/Blunder\. c3 was best\./.test(st().textContent)&&!/Stockfish preferred/.test(st().textContent),'the moment says Lichess’s sentence: '+st().textContent.replace(/\s+/g,' ').slice(0,150));
     const lm=()=>[...st().querySelectorAll('.gvline .gvlm')];
@@ -118,12 +118,12 @@ module.exports=async H=>{
     /* a drill points to the game: the line moves into the game's record, so it outlives the evals cache */
     S.put('adrills',[{id:'d1',g:'t150',ply:6,fen:ITALIAN,played:'h3'}]); w.AGames.pin([{game,evs}]);
     assert(same(S.get('agames').g.t150.pv,game.pv),'a game a drill points to keeps its line with it');
-    S.del('pgn-evals'); w.location.hash='#game?id=t150&ply=6&from=drills'; await sleep(60);
+    S.del('pgn-evals'); await openGame(w,'t150',6,'drills');
     assert(/Blunder\. c3 was best\./.test(st().textContent)&&lm().length===4,'so it is still shown after the caches are cleared');
 
     /* a game analysed before this: no line kept */
     const rec=S.get('agames'); delete rec.g.t150.pv; rec.g.t150.best={6:'c2c3'}; S.put('agames',rec);
-    w.location.hash='#game?id=t150&ply=6&from=analyze'; await sleep(60);
+    await openGame(w,'t150',6,'analyze');
     assert(!st().querySelector('.gvline')&&/blunder/.test(st().textContent)&&/Stockfish preferred c3/.test(st().textContent.replace(/\s+/g,' ')),'a game analysed before this reads as it did: "Stockfish preferred c3"');
 
     /* storage full: nothing new can fail a run */
@@ -149,12 +149,12 @@ module.exports=async H=>{
     const evs=await w.AnalyzeTab.evalsFor(game,{games:0}), mevs=await w.AnalyzeTab.evalsFor(mate,{games:0});
     w.AGames.saveRun({site:'lichess',user:'made_up_me',games:[game,mate]},new Map([['t151',evs],['t151m',mevs]]));
     assert(same(S.get('agames').g.t151.pv,{6:'c2c3 g8f6 d2d3 d7d6'})&&same(S.get('agames').g.t151m.pv,{6:'h5f7 #1'}),'Lichess’s line on the move it judged is kept with the game, cut the same way; a mate’s length rides along');
-    w.location.hash='#game?id=t151&ply=6'; await sleep(80);
+    await openGame(w,'t151',6);
     const t=()=>$('gv-status').textContent.replace(/\s+/g,' ');
     assert(/Blunder\. c3 was best\./.test(t())&&/\(4\.c3 Nf6 5\.d3 d6 \+0\.3\)/.test(t()),'shown the same way: '+t().slice(0,160));
-    w.location.hash='#game?id=t151m&ply=6'; await sleep(80);
+    await openGame(w,'t151m',6);
     assert(/4\.d3\?\?/.test(t())&&/Lost forced checkmate sequence\. Qxf7# was best\./.test(t())&&/\(4\.Qxf7# #1\)/.test(t()),'a missed mate: Lichess’s mate sentence, the mate as the line, #1: '+t().slice(0,170));
-    w.location.hash='#game?id=t151m&ply=5'; await sleep(80);
+    await openGame(w,'t151m',5);
     assert(/3…Nf6\?\?/.test(t())&&!$('gv-status').querySelector('.gvline'),'a marked move with no line kept (3...Nf6 here) reads as before');
   }
 };

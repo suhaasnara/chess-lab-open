@@ -77,4 +77,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let failures=0;
 function assert(cond,msg){ if(cond){ console.log('   ok -',msg) } else { failures++; console.log('   FAIL -',msg) } }
 function section(name){ console.log('\n== '+name) }
-module.exports={makePage,sleep,assert,section,get failures(){return failures},SITE};
+/* Open a game in the game view and wait until it is drawn: this game (state.id), at this move (state.p), with the back
+   link this `from` gives. Not a fixed sleep: on a slow CI runner the hash change can take longer than 60-80 ms (main's
+   CI went red that way at b918563 and 7fb7ff3, 18 Dec 2026). Each check here differs from the view before it in at
+   least one of the three, so it never passes on the previous drawing. Gives up after 8 s; the test's assert then fails. */
+async function openGame(w,id,ply,from){
+  w.location.hash=`#game?id=${encodeURIComponent(id)}`+(ply!=null?`&ply=${ply}`:'')+(from?`&from=${from}`:'');
+  const back='#'+(from||'analyze'), t0=Date.now();
+  const drawn=()=>{ const G=w.GameView&&w.GameView.state, b=w.document.getElementById('gv-back');
+    return G&&G.id===id&&(ply==null||G.p===ply)&&b&&b.getAttribute('href')===back };
+  while(!drawn()&&Date.now()-t0<8000) await sleep(20);
+  return drawn();
+}
+module.exports={makePage,sleep,assert,section,openGame,get failures(){return failures},SITE};
