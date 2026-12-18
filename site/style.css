@@ -723,9 +723,9 @@ html.on-ipad #h-watch{display:none}   /* Help's Apple Watch answer: the watch pa
 }
 /* Small text: the board's coordinates are at least 10 px (8 on phones) */
 .coord{font-size:clamp(10px,calc(8px + 4 * ((100vw - 300px) / 900)),12px)}
-/* Reviews due (26 Nov 2026, roadmap #275): a small count on a tab, "3 due" in Extra */
-.duebadge{display:inline-block;min-width:1.5em;margin-left:5px;padding:1px 6px;border-radius:999px;background:var(--navy);color:var(--on-navy);font-size:.7rem;font-weight:700;line-height:1.5;text-align:center;vertical-align:1px;font-variant-numeric:tabular-nums}
-.xmenu a > b > .duebadge{font-size:.68rem;color:var(--on-navy)}   /* not .xmenu a span's muted grey */
+/* Reviews due (26 Nov 2026, roadmap #275): "3 due" beside a section's name in Extra. Plain text since 18 Dec 2026 (his
+   ask: no bubbles in the header; the tab row has no counts). Brass, so it reads as a note on the name, not a second item. */
+.xmenu a > b > .duebadge{margin-left:8px;font-size:.8rem;font-weight:600;color:var(--brass-text,var(--muted));font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Today, Navy & Maple modernised (27 Nov 2026, his Lovable mock-up): one large "Today's session" heading with "n of m
    done" and a thin progress bar under it (was a navy bar); done is a filled teal ✓, not done a dashed empty circle, on
    the cards and in Up next (the ✓ is also in the text or the title, so it never rests on colour alone). */

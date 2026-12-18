@@ -249,22 +249,20 @@ function markHtml(mk){ return markTokens(mk).map(t=>`<span class="mk ${MARK_CLS[
 
 /* ---------- Reviews due (26 Nov 2026, roadmap #275) ----------
    The four sections with a review schedule (a miss comes back the next day, a solve after 3, 7 and 21 days): how many are
-   due now, on their tabs ("3" on the tab row, "3 due" in Extra, the sum of Extra's on its button) and on Today. The
-   counts are the app's reminder counters (Due, registered in js/native.js), so the website and the app agree. */
+   due now, as "3 due" beside the section's name in the Extra menu, on Today and in each section's own list. The counts
+   are the app's reminder counters (Due, registered in js/native.js), so the website and the app agree.
+   18 Dec 2026 (his ask): no counts on the tab row any more, neither on a tab nor on the Extra button ("annoying UI"), and
+   the count in Extra is plain text, not a navy pill. */
 window.DueTabs={
   LIST:[['drills','Drills','drill','drills'],['blind','Blind tactics','Blind tactic','Blind tactics'],['endgames','Endgames','endgame','endgames'],
     ['blundercheck','Blunder check','Blunder check','Blunder checks']],
   counts(){ return window.Due?Due.count(Date.now()):{} },
   paint(){
-    const c=this.counts(); let extra=0;
-    const set=(el,n,word)=>{ if(!el) return; let b=el.querySelector(':scope > .duebadge');
-      if(!n){ if(b) b.remove(); return }
-      if(!b){ b=document.createElement('span'); b.className='duebadge'; const svg=el.querySelector(':scope > svg'); el.insertBefore(b,svg||null) }
-      b.innerHTML=word?`${n} due`:`${n}<span class="sr-only"> due</span>`; b.title=`${n} due for review` };
-    for(const [k] of this.LIST){ const n=c[k]||0;
-      set(document.querySelector(`#tabs .inner > a[data-view="${k}"]`),n,false);
-      set(document.querySelector(`#x-menu a[data-view="${k}"] > b`),n,true);
-      if(!document.querySelector(`#tabs .inner > a[data-view="${k}"]:not(.ph-x)`)) extra+=n }
-    set(document.getElementById('x-btn'),extra,false);
+    const c=this.counts();
+    for(const [k] of this.LIST){ const n=c[k]||0, el=document.querySelector(`#x-menu a[data-view="${k}"] > b`); if(!el) continue;
+      let b=el.querySelector(':scope > .duebadge');
+      if(!n){ if(b) b.remove(); continue }
+      if(!b){ b=document.createElement('span'); b.className='duebadge'; el.appendChild(b) }
+      b.textContent=`${n} due`; b.title=`${n} due for review` }
   }
 };

@@ -114,7 +114,7 @@ nav.tabs a.settab svg{flex:none;width:22px;height:22px}
 .xmenu .xset{display:none}
 .xmenu{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* grouped Extra menu (13 Nov 2026): groups under small headings, two columns. On phones the descriptions (a > span) are
-   hidden; a "2 due" badge inside the label (a > b > .duebadge) stays (1 Dec 2026: "a 2 by Extra but nothing inside") */
+   hidden; "2 due" beside the label (a > b > .duebadge, plain text since 18 Dec 2026) stays */
 .xmenu.grouped{width:min(640px,calc(100vw - 32px));column-count:2;column-gap:6px;padding:8px}
 @media (min-width:860px){.xmenu.grouped{column-count:auto;display:grid;grid-template-columns:repeat(var(--xg,2),minmax(0,1fr));gap:0 6px;width:min(calc(var(--xg,2) * 262px + 16px),calc(100vw - 32px));align-items:start}}
 .xmenu.grouped .xgrp{break-inside:avoid;padding:2px 0 6px}
