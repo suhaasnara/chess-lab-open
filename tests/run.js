@@ -16,7 +16,7 @@ section('t1: page loads, routes, board renders');
   const {w}=await makePage();
   { const d=w.document, main=[...d.querySelectorAll('nav.tabs .inner > a:not(.settab)')].map(a=>a.dataset.view), ex=[...d.querySelectorAll('#x-menu a:not(.xset):not(.ph-x)')].map(a=>a.dataset.view);
     assert(main.join()==='today,openings,drills,tactics,analyze,progress','main row: Today, Openings, Drills, Tactics, Analyze, Progress');
-    assert(ex.length===9&&['blind','guess','calc','endgames','watch','play','players','blundercheck','help'].every(v=>ex.includes(v)),'Extra holds the other nine (Blunder check since the pack import, Blind tactics since 12 Nov 2026, Help since 23 Nov 2026)');
+    assert(ex.length===10&&['blind','guess','calc','endgames','watch','play','scan','players','blundercheck','help'].every(v=>ex.includes(v)),'Extra holds the other ten (Blunder check since the pack import, Blind tactics since 12 Nov 2026, Help since 23 Nov 2026, From a picture since 18 Dec 2026)');
     assert(d.querySelector('nav.tabs a.settab[href="#settings"]'),'Settings at the right');
     assert(d.querySelector('nav.tabs .inner > a.ph-x[data-view="analyze"]')&&d.querySelector('#x-menu a.ph-x[data-view="analyze"]'),'Analyze moves into Extra on phones');
     const xb=d.getElementById('x-btn'), xm=d.getElementById('x-menu'); assert(xm.hidden,'Extra menu starts closed');
@@ -2611,6 +2611,7 @@ await require('./emptystates')(H);   /* empty states that lead somewhere, a leve
 await require('./review')(H);   /* the 3 Dec 2026 deep review's fixes */
 await require('./a11y')(H);   /* a board the keyboard and screen readers can play (roadmap #293) */
 await require('./repetition')(H);   /* Openings: a line ends on threefold repetition, mate or another draw (18 Dec 2026) */
+await require('./scan')(H);   /* From a picture: the reader against onnxruntime, a picture read, the screen (18 Dec 2026) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);

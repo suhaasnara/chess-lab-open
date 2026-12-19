@@ -338,9 +338,9 @@ NAME_ALLOW = {
 NAME_SKIP = [r'(^|/)data/(masters|demo-book)\.json$', r'(^|/)data/club/']
 
 # .swift: tools/make_touch_icon.swift (27 Nov 2026; the app's guard already scans Swift as text)
-TEXT_EXT = {'.js','.css','.html','.md','.json','.py','.yml','.yaml','.txt','.tsv','.svg','.sh','.csv','.xml','.webmanifest','.swift',''}
+TEXT_EXT = {'.js','.mjs','.css','.html','.md','.json','.py','.yml','.yaml','.txt','.tsv','.svg','.sh','.csv','.xml','.webmanifest','.swift',''}   # .mjs: tools/scan's build (18 Dec 2026)
 # binary files that may be published (images, fonts, the Stockfish WebAssembly): their printable text runs are scanned
-BINARY_EXT = {'.wasm','.jpg','.jpeg','.png','.webp','.gif','.ico','.woff','.woff2'}
+BINARY_EXT = {'.wasm','.jpg','.jpeg','.png','.webp','.gif','.ico','.woff','.woff2','.bin','.u8','.gray'}   # .bin: From a picture's weights; .u8 / .gray: its test fixtures (18 Dec 2026)
 SKIP = {'.git','node_modules'}
 SKIP_REPO_ONLY = {'__pycache__'}   # local Python caches (never committed); the --build scan skips nothing
 TOKEN = re.compile(r"[a-z0-9][a-z0-9_@.\-]*")

@@ -1,0 +1,7 @@
+{
+  "name": "chess-lab-open-scan-build",
+  "private": true,
+  "description": "Builds site/shared/scan-core.js from entry.mjs and the vendored fenshot source",
+  "scripts": { "build": "node build.mjs", "check": "node build.mjs --check" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
