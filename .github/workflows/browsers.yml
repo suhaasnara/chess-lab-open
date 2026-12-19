@@ -56,6 +56,9 @@ jobs:
       - name: Blind tactics and Retry the miss on phones in ${{ matrix.browser }} (keys, no engine, iPhone SE bars, screenshots)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node blind.js ${{ matrix.browser }} out/${{ matrix.browser }}/blind
+      - name: From a picture in ${{ matrix.browser }} (pictures of the site's boards read back, pasted and chosen, both sides at the bottom, whose move from the last move, editing, links, screenshots)
+        if: ${{ !github.event.inputs.base }}
+        run: cd tests/browser && node scan.js ${{ matrix.browser }} out/${{ matrix.browser }}/scan
       - name: The 14 Nov 2026 audit's steps, replayed in ${{ matrix.browser }} (endgame mates, Analyze with the real Stockfish, the keys)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node audit.js ${{ matrix.browser }} out/${{ matrix.browser }}/audit

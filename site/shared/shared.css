@@ -276,3 +276,42 @@ nav.tabs{view-transition-name:tabs}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 /* The keyboard's square on a board (roadmap #293): drawn inside the square, so the next square doesn't cover it */
 .board>.sq:focus-visible{outline:3px solid var(--blue,#3b82f6);outline-offset:-3px;z-index:3}
+
+/* From a picture (shared/scan.js, 18 Dec 2026): the drop card, your picture with the board's outline, the piece palette
+   under the board, uncertain squares outlined in brass, whose move, castling, the FEN and where to go next. Scoped to .ps. */
+.ps .ps-drop{border:2px dashed var(--border-ctl);background:var(--surface);padding:14px 16px;margin:0 0 12px;transition:border-color .15s,background .15s}
+.ps.ps-over .ps-drop,.ps-over .ps .ps-drop{border-color:var(--primary);background:var(--surface-2)}
+.ps .ps-drop p{margin:0 0 10px;line-height:1.45}.ps .ps-drop .ps-private{margin:10px 0 0}
+.ps .ps-droptouch{display:none}
+@media (hover:none) and (pointer:coarse){.ps .ps-droptitle{display:none}.ps .ps-droptouch{display:block}}
+.ps .ps-k{font:600 .8rem var(--sans,inherit);border:1px solid var(--border-ctl);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--surface-2)}
+.ps .ps-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.ps .ps-row:last-child{margin-bottom:0}
+.ps .ps-pic{padding:10px 12px}
+.ps .ps-picbox{position:relative;margin:6px 0 0;line-height:0}
+.ps .ps-picbox img{max-width:100%;max-height:340px;border-radius:6px;display:block}
+.ps .ps-found{position:absolute;outline:3px solid var(--brass);outline-offset:0;border-radius:2px;pointer-events:none}
+.ps .ps-pic .note{margin:8px 0 0}
+.ps .sq.ps-unsure{box-shadow:inset 0 0 0 3px var(--brass)}
+.ps .board.ps-tool .sq{cursor:crosshair}
+.ps .ps-palette{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:8px 0 0}
+.ps .ps-pt{aspect-ratio:1;min-height:28px;border:1px solid var(--border-ctl);border-radius:6px;background:var(--surface);padding:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--text-2)}
+.ps .ps-pt .pc{position:static;width:100%;height:100%;display:block;background-size:contain;background-repeat:no-repeat;background-position:center}
+.ps .ps-pt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);background:var(--surface-2)}
+.ps .ps-tools{margin-top:8px}
+.ps .ps-tools .ps-ask{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
+.ps .ps-set,.ps .ps-go{padding:12px 14px}
+.ps .ps-turn{display:flex;gap:6px;margin:0 0 4px}.ps .ps-turn .btn{flex:1}
+.ps .ps-why{margin:0 0 10px;min-height:1.2em}
+.ps .ps-castle{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0 0 10px;font-size:.88rem}
+.ps .ps-castle .label{width:100%}.ps .ps-castle label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.ps .ps-castle input{width:16px;height:16px;accent-color:var(--primary)}.ps .ps-castle input:disabled+*{opacity:.5}
+.ps .ps-fenrow{display:block;margin:0}
+.ps .ps-fenrow input{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;border:1px solid var(--border-strong);border-radius:var(--radius,8px);padding:7px 9px;font:.85rem var(--mono,ui-monospace,monospace);background:var(--surface);color:var(--text)}
+.ps .ps-set .err{margin:8px 0 0}
+.ps .btn.off{opacity:.45;pointer-events:none}
+.ps .ps-lines{margin:10px 0 0;border-top:1px solid var(--border);padding-top:8px}
+.ps .ps-line{margin:6px 0 0;font-size:.9rem;line-height:1.45}.ps .ps-line b{display:inline-block;min-width:3.4em}
+.ps.ps-reading .board,.ps-reading .ps .board{opacity:.55;transition:opacity .2s}
+@media (hover:none) and (pointer:coarse){.ps .ps-pt{min-height:36px}.ps .ps-turn .btn,.ps .ps-go .btn,.ps .ps-tools .btn{min-height:44px}}
+@media (max-width:860px){.ps .side .status{order:-1}}
+@media (max-width:860px){.ps:not(.ps-has)>.ps-left{order:0}}   /* phones: until a picture is read, "Choose a picture" comes first */

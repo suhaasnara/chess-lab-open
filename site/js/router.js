@@ -1,8 +1,8 @@
 /* Think Ahead — router: which section is on screen (#openings, #tactics, ...). */
 'use strict';
 (function(){
-const VIEWS=['today','openings','tactics','blind','calc','endgames','analyze','drills','play','guess','players','watch','blundercheck','game','progress','settings','help','about'];
-const TITLES={today:'Today',openings:'Openings',tactics:'Tactics',blind:'Blind tactics',calc:'Calculation',endgames:'Endgames',analyze:'Analyze my games',drills:'Drills',play:'Play',guess:'Guess the move',players:'Players',watch:'Watch',blundercheck:'Blunder check',game:'A game you analyzed',progress:'Progress',settings:'Settings',help:'Help',about:'About'};
+const VIEWS=['today','openings','tactics','blind','calc','endgames','analyze','drills','play','guess','players','watch','blundercheck','game','progress','settings','help','about','scan'];
+const TITLES={today:'Today',openings:'Openings',tactics:'Tactics',blind:'Blind tactics',calc:'Calculation',endgames:'Endgames',analyze:'Analyze my games',drills:'Drills',play:'Play',guess:'Guess the move',players:'Players',watch:'Watch',blundercheck:'Blunder check',game:'A game you analyzed',progress:'Progress',settings:'Settings',help:'Help',about:'About',scan:'From a picture'};
 /* The header (shared/nav.js): the same main row and Extra menu as the private Chess Lab, plus Analyze my games. */
 Nav.mount(document.getElementById('tabs'),SITE.tabs);   /* js/config.js */
 /* how many reviews are due, in the Extra menu (js/shared.js DueTabs): now, after each change to progress, on every page change and
@@ -37,6 +37,7 @@ function onShow(v){
   engineFor(v);
   if(v==='calc') CalcTab.ensure();
   if(v==='blind') BlindTab.show();
+  if(v==='scan') ScanTab.show();
   if(v==='endgames') EndgamesTab.show();   /* the tablebase trees (590 KB) load here, or when Today plays an ending */   /* the set (about 1 MB) loads on first use; no engine on this tab */
   if(v==='openings'||v==='analyze') Book.ready();   /* start the Elite book download as soon as it may be needed */
   if(v==='analyze') AnalyzeTab.restore();   /* the last report, from the kept games (js/agames.js); nothing if one is on screen */
@@ -70,7 +71,7 @@ document.addEventListener('click',e=>{   /* capture phase: the list re-renders o
     if(top<nav||top>innerHeight*0.5) scrollTo({top:scrollY+top-nav-8,behavior:'smooth'});
   },60);
 },true);
-OpeningsTab.init(); TacticsTab.init(); BlindTab.init(); CalcTab.init(); EndgamesTab.init(); TodayTab.init(); AnalyzeTab.init(); DrillsTab.init(); PlayTab.init(); GtmTab.init(); PlayersTab.init(); WatchTab.init(); BlunderCheckTab.init(); GameView.init(); ProgressTab.init(); SettingsTab.init();
+OpeningsTab.init(); TacticsTab.init(); BlindTab.init(); ScanTab.init(); CalcTab.init(); EndgamesTab.init(); TodayTab.init(); AnalyzeTab.init(); DrillsTab.init(); PlayTab.init(); GtmTab.init(); PlayersTab.init(); WatchTab.init(); BlunderCheckTab.init(); GameView.init(); ProgressTab.init(); SettingsTab.init();
 Router.start({views:Object.fromEntries(VIEWS.map(v=>[v,v==='game'?{el:v,nav:'analyze'}:{el:v}])),fallback:'today',scrollTop:true,onShow,
   title:v=>v==='today'?'Think Ahead: a free chess trainer':TITLES[v]+' · Think Ahead'});
 })();
