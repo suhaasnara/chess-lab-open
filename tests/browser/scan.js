@@ -122,7 +122,7 @@ const CASES=[
   const buf=await picture.call(null,CASES[3][0],'b',CASES[3][2]).catch(()=>null);
   if(buf){ await ph.setInputFiles('#scan input[type=file]',{name:'shot.png',mimeType:'image/png',buffer:buf}); await until(ph,()=>ScanTab.api.state.read&&!ScanTab.api.state.reading,30000) }
   ok(await ph.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'phone: no sideways scroll');
-  ok(await ph.evaluate(()=>[...document.querySelectorAll('#scan .ps-pt')].every(b=>b.getBoundingClientRect().height>=28)),'phone: the palette\'s buttons are 28 px or more');
+  ok(await ph.evaluate(()=>[...document.querySelectorAll('#scan .ps-pt')].every(b=>b.getBoundingClientRect().height>=44)),'phone: the palette\'s buttons are 44 px tall (two rows)');
   await ph.screenshot({path:path.join(OUT,'phone.png'),fullPage:true});
   await browser.close(); srv.close();
   console.log(fails?`${fails} FAILED`:'all passed'); process.exit(fails?1:0);

@@ -294,9 +294,10 @@ nav.tabs{view-transition-name:tabs}
 .ps .sq.ps-unsure{box-shadow:inset 0 0 0 3px var(--brass)}
 .ps .board.ps-tool .sq{cursor:crosshair}
 .ps .ps-palette{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;margin:8px 0 0}
-.ps .ps-pt{aspect-ratio:1;min-height:28px;border:1px solid var(--border-ctl);border-radius:6px;background:var(--surface);padding:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--text-2)}
+.ps .ps-pt{aspect-ratio:1;min-height:28px;border:1px solid var(--border-ctl);border-radius:6px;background:#eadcc4;padding:2px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--text-2)}
 .ps .ps-pt .pc{position:static;width:100%;height:100%;display:block;background-size:contain;background-repeat:no-repeat;background-position:center}
-.ps .ps-pt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);background:var(--surface-2)}
+.ps .ps-pt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary);background:#f6eedf}
+.ps .ps-erase{color:#5b4a35}   /* the palette is light in both themes (a board square), so black pieces show in dark mode */
 .ps .ps-tools{margin-top:8px}
 .ps .ps-tools .ps-ask{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass)}
 .ps .ps-set,.ps .ps-go{padding:12px 14px}
@@ -315,3 +316,8 @@ nav.tabs{view-transition-name:tabs}
 @media (hover:none) and (pointer:coarse){.ps .ps-pt{min-height:36px}.ps .ps-turn .btn,.ps .ps-go .btn,.ps .ps-tools .btn{min-height:44px}}
 @media (max-width:860px){.ps .side .status{order:-1}}
 @media (max-width:860px){.ps:not(.ps-has)>.ps-left{order:0}}   /* phones: until a picture is read, "Choose a picture" comes first */
+/* touch screens and narrow windows: the palette in two rows of 44 px buttons (white pieces and ✕, then black pieces) */
+@media (hover:none) and (pointer:coarse),(max-width:560px){
+  .ps .ps-palette{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .ps .ps-pt{min-height:44px;aspect-ratio:auto}.ps .ps-pt[data-p="x"]{order:1}.ps .ps-pt[data-p="k"],.ps .ps-pt[data-p="q"],.ps .ps-pt[data-p="r"],.ps .ps-pt[data-p="b"],.ps .ps-pt[data-p="n"],.ps .ps-pt[data-p="p"]{order:2}
+  .ps .ps-pt .pc{width:34px;height:34px}}
