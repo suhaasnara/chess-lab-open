@@ -203,6 +203,11 @@ tr:last-child td{border-bottom:0}
 /* Settings / modal */
 .modal{position:fixed;inset:0;background:var(--scrim);display:grid;place-items:center;z-index:60;padding:16px}
 .modal .card{width:min(520px,100%);max-height:85vh;overflow:auto}
+/* the promotion chooser (js/shared.js askPromotion) */
+.modal .promocard{width:auto}
+.promorow{display:flex;gap:8px;margin:0 0 12px}
+.promopc{position:relative;width:60px;height:60px;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);cursor:pointer}
+.promopc:hover{background:var(--surface-2)}
 .setrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .setrow:last-child{border-bottom:0}
 .setrow .note{margin-top:1px}

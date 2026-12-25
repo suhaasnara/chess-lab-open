@@ -84,7 +84,7 @@ async function userMove(from,to,promo){
   const d=S.cur, at=S.att, gone=()=>S.att!==at;   /* gone: another drill (or this one again) was opened while Stockfish was thinking */
   const test=new Chess(S.g.fen()); const m=test.move({from,to,promotion:promo||'q'}); if(!m) return;
   const uci=from+to+(m.promotion||'');
-  if(uci.slice(0,4)===d.playedUci.slice(0,4)){
+  if(sameUci(uci,d.playedUci)){
     if(d.gameBest){ finish(m,true,'The game move, and nothing is better.'); return }
     /* Drills saved since 14 Nov 2026 were checked more deeply before saving (d.v). An older one may hold a game move
        that was the best move all along (the report compared two shallow searches): look once, deeper, before saying
@@ -98,7 +98,7 @@ async function userMove(from,to,promo){
           finish(m,true,'This is the game move, and on a deeper look nothing is better: it was not a mistake after all.'); return }
         d.v=1; if(!d.best) d.best=v.best; if(o){ o.v=1; if(!o.best) o.best=v.best; Store.put('adrills',L) } } }
     board.flash([from,to],'bad'); status('bad',`${m.san} is the game move.`,'Find something better.'); saveResult(d.id,false); return }
-  if(d.best&&uci.slice(0,4)===d.best.slice(0,4)){ finish(m,true,'The engine’s choice.'); return }
+  if(sameUci(uci,d.best)){ finish(m,true,'The engine’s choice.'); return }
   S.busy=true; status('','Checking with Stockfish…','');
   const a=await SharedEngine.analyse(S.g.fen(),DEPTH,3,10000).catch(()=>null);
   if(gone()) return; S.busy=false;
@@ -106,7 +106,7 @@ async function userMove(from,to,promo){
     if(d.best){ board.flash([from,to],'bad'); status('bad',`The stored best move is ${sanOf(S.g.fen(),d.best)}.`,''); saveResult(d.id,false) } return }
   const me=S.g.turn()==='w'?1:-1;
   const bestP=cpPawns((a[0].mate!=null?(a[0].mate>0?9900:-9900):a[0].cp*100));
-  const mineRow=a.find(x=>x.uci.slice(0,4)===uci.slice(0,4));
+  const mineRow=a.find(x=>sameUci(x.uci,uci));
   let mineP;
   if(mineRow) mineP=cpPawns(mineRow.mate!=null?(mineRow.mate>0?9900:-9900):mineRow.cp*100);
   else{ S.busy=true; const after=await SharedEngine.analyse(test.fen(),DEPTH,1,10000).catch(()=>null);
@@ -180,7 +180,7 @@ function next(){ if(H) return H.next(); const p=prog(), cur=S.cur&&S.cur.id, kee
 function status(tone,head,rest,help){ const el=$('d-status'); el.className='status'+(tone?' '+tone:''); el.innerHTML=`<strong>${esc(head)}</strong>${esc(rest||'')}${help?Help.q(help,'winpct'):''}` }
 
 function init(){
-  board=makeBoard($('d-board'),{onMove:userMove});
+  board=makeBoard($('d-board'),{onMove:withPromotion(userMove,()=>S.g&&S.g.fen())});
   $('d-list').addEventListener('click',e=>{ const b=e.target.closest('.drill'); if(!b) return; const d=drills().find(x=>x.id===b.dataset.id); if(d){ load(d); if(innerWidth<860) $('d-board').scrollIntoView({behavior:'smooth',block:'start'}) } });
   TV.onChip($('d-filters'),(k,v)=>{ S[k]=v; renderL() });
   $('d-search').addEventListener('input',e=>{ S.q=e.target.value; renderL() });

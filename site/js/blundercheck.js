@@ -69,9 +69,9 @@ function finish(){
   render();
 }
 function move(f,t,p){
-  const d=S.cur; if(!d||S.phase==='done'||S.phase==='idle'||S.phase==='found') return; const u=f+t+(p&&p!=='q'?p:'');
+  const d=S.cur; if(!d||S.phase==='done'||S.phase==='idle'||S.phase==='found') return; const u=f+t+(p||'');
   if(S.phase==='threat'){
-    if(d.threats.some(x=>x.slice(0,4)===u.slice(0,4))){
+    if(d.threats.some(x=>sameUci(x,u))){
       if(S.okThreat===null) S.okThreat=S.firstTry;
       const g=new Chess(d.null), m=g.move({from:f,to:t,promotion:p||'q'}); board.set(g,{last:m,locked:true}); board.flash([f,t],'good');
       say('good',`✓ ${esc(m.san)}${m.san!==d.threat?` (and ${esc(d.threat)} is the strongest)`:''}.`,'That’s the danger.');
@@ -81,7 +81,7 @@ function move(f,t,p){
       say('bad',`✗ ${esc(sanOf(d.null,u))} isn’t it.`,'Look for what they gain if you ignore them. Try again, or press Show the threat.') }
     return;
   }
-  const good=d.goods.some(x=>x.slice(0,4)===u.slice(0,4)), game=d.playedUci.slice(0,4)===u.slice(0,4);
+  const good=d.goods.some(x=>sameUci(x,u)), game=sameUci(d.playedUci,u);
   if(S.okMove===null) S.okMove=good;
   const g=new Chess(d.fen), m=g.move({from:f,to:t,promotion:p||'q'}); board.set(g,{last:m,locked:true}); board.flash([f,t],good?'good':'bad');
   if(good) say('good',`✓ ${esc(m.san)} holds.`,m.san!==d.best?`Stockfish’s first choice: ${esc(d.best)}.`:'');
@@ -103,7 +103,7 @@ function refresh(onShow){
   render(); if(onShow&&!S.cur&&data().length) next();
 }
 function init(){
-  board=makeBoard($('bc-board'),{onMove:move,expect:()=>{ const d=S.cur; return d?[d.threatUci,d.bestUci,...(d.goods||[])]:null }});
+  board=makeBoard($('bc-board'),{onMove:withPromotion(move,()=>{ const d=S.cur; return d&&(S.phase==='threat'?d.null:S.phase==='move'?d.fen:null) })});
   board.set(new Chess(),{locked:true});
   $('bc-list').addEventListener('click',e=>{ const b=e.target.closest('.drill'); if(!b) return; const d=data().find(x=>x.id===b.dataset.id); if(d) open(d) });
   TV.onChip($('bc-filters'),(k,v)=>{ S[k]=v; render() });

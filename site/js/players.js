@@ -170,7 +170,7 @@ function drawExplorer(){
     const n=Book.nameOf([...fens,x.fen()]); return n&&(!nm||n[1]!==nm[1])?n[1]:'' };
   const theirTurn=g.turn()===S.color;
   $('p-movehead').textContent=theirTurn?`${p.name} plays · ${tot} game${tot===1?'':'s'}`:`Their opponents played · ${tot} game${tot===1?'':'s'}`;
-  $('p-moves').innerHTML=here.length?here.map(x=>`<div class="bookrow pmrow"><button type="button" class="linkbtn mv" data-uci="${x.uci}">${esc(x.san)}</button><span class="wdl" title="${p.name}'s score after this move"><i class="w" style="width:${x.score==null?0:Math.round(100*x.score)}%;background:var(--good)"></i></span><span class="note">${Math.round(100*x.n/tot)}%</span><span class="note">${x.n} · ${x.score==null?'—':Math.round(100*x.score)+'%'}</span>${(o=>o?`<span class="note pmname">${esc(o)}</span>`:'')(after(x.uci))}</div>`).join('')
+  $('p-moves').innerHTML=here.length?here.map(x=>`<div class="bookrow pmrow"><button type="button" class="linkbtn mv" data-uci="${x.uci}">${esc(x.san)}</button><span class="wdl" title="${esc(p.name)}'s score after this move"><i class="w" style="width:${x.score==null?0:Math.round(100*x.score)}%;background:var(--good)"></i></span><span class="note">${Math.round(100*x.n/tot)}%</span><span class="note">${x.n} · ${x.score==null?'—':Math.round(100*x.score)+'%'}</span>${(o=>o?`<span class="note pmname">${esc(o)}</span>`:'')(after(x.uci))}</div>`).join('')
     :`<p class="note">${tot?'':'None of their games reach this position.'}</p>`;
 }
 function sheetHtml(p){

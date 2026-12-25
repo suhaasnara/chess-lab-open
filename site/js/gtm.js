@@ -152,10 +152,10 @@ async function userMove(from,to,promo){
   S.busy=true; critRing(false);
   const gen=S.gen;   /* the engine check below takes a second or two: another game (or the list, or Read the game) may be opened meanwhile */
   let verdict, earned=0;
-  if(uci.slice(0,4)===gameUci.slice(0,4)){
+  if(sameUci(uci,gameUci)){
     earned=info.pts; S.got++;
     verdict=['good',`${m.san} — the game move${info.pts===2?' (key move, 2 points)':info.pts===0?' (forced)':''}.`];
-  }else if((info.alts||[]).some(u=>u.slice(0,4)===uci.slice(0,4))){
+  }else if((info.alts||[]).some(u=>sameUci(u,uci))){
     earned=Math.min(1,info.pts||1); S.alsoGood++;
     verdict=['good',`${m.san} is just as good — the game went ${esc(g.moves[S.ply])}.`];
   }else if((info.ev!=null||info.live)&&!SharedEngine.failed){
@@ -172,7 +172,7 @@ async function userMove(from,to,promo){
     }else{ S.missed++; verdict=['warn',`The game went ${esc(g.moves[S.ply])}.`] }
   }else{ S.missed++; verdict=['warn',`The game went ${esc(g.moves[S.ply])}.`] }
   const retry=S.retry===S.ply; S.retry=null;
-  if(retry){ const v=verdict[0]; if(uci.slice(0,4)===gameUci.slice(0,4)) S.got--; else if(v==='good') S.alsoGood--; else S.missed--; earned=0 }   /* a retry: nothing is counted again */
+  if(retry){ const v=verdict[0]; if(sameUci(uci,gameUci)) S.got--; else if(v==='good') S.alsoGood--; else S.missed--; earned=0 }   /* a retry: nothing is counted again */
   else{ S.pts+=earned;
     S.rows.push({ply:S.ply,n:moveNo(g,S.ply),game:g.moves[S.ply],guess:m.san,earned,max:info.pts}) }
   /* a weaker guess with a try left: the piece goes back, the game move stays hidden, and the next try goes the retry way */
@@ -335,7 +335,7 @@ function renderScore(){
 function status(tone,head,rest){ const el=$('g-status'); el.className='status'+(tone?' '+tone:''); el.innerHTML=`<strong>${esc(head)}</strong>${rest||''}` }
 
 function init(){
-  board=makeBoard($('g-board'),{onMove:userMove,expect:()=>{ const g=S.game; if(!g||S.done||S.read) return null; try{ const m=new Chess(S.g.fen()).move(g.moves[S.ply]); return m?m.from+m.to+(m.promotion||''):null }catch(e){ return null } }});
+  board=makeBoard($('g-board'),{onMove:withPromotion(userMove,()=>S.game&&!S.done&&!S.read&&S.g?S.g.fen():null)});
   endbar=endBanner($('g-board'),nextGame,'Next game');
   board.set(new Chess(),{locked:true});
   fetch(Site.url('gtmIndex')).then(r=>r.json()).then(j=>{ INDEX=j; renderList() }).catch(()=>{ INDEX=[]; renderList() });
