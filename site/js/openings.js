@@ -159,7 +159,7 @@ function openNew(op){
   $('o-npname').value=op?op.name:''; $('o-npside').value=op?op.side:'white'; $('o-npfen').value=NP.fen||''; $('o-nperr').textContent='';
   $('o-nptitle').textContent=NP.edit?'Edit position':'New position';
   $('o-newmodal').hidden=false;
-  if(!NP.board) NP.board=makeBoard($('o-npboard'),{onMove:(f,t,pr)=>{ const m=NP.g.move({from:f,to:t,promotion:pr||'q'}); if(m) renderNew() }});
+  if(!NP.board) NP.board=makeBoard($('o-npboard'),{onMove:withPromotion((f,t,pr)=>{ const m=NP.g.move({from:f,to:t,promotion:pr||'q'}); if(m) renderNew() },()=>$('o-newmodal').hidden?null:NP.g.fen())});
   NP.orient=null; renderNew();
 }
 function renderNew(){
@@ -965,6 +965,7 @@ function init(){
   });
   document.addEventListener('keydown',e=>{
     if(document.body.dataset.view!=='openings') return;
+    if(e.key==='Escape'&&$('promo')) return;   /* the promotion chooser is on top (New position): Escape closes only that */
     if(e.key==='Escape'){ for(const id of ['o-setmodal','o-statsmodal','o-importmodal','o-newmodal']) $(id).hidden=true; if(!$('o-pop').hidden) setPop(false); return }
   });
   const modal=()=>!$('o-setmodal').hidden||!$('o-statsmodal').hidden||!$('o-importmodal').hidden||!$('o-newmodal').hidden;

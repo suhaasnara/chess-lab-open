@@ -13,7 +13,7 @@ module.exports=async H=>{
     w.location.hash=h; await Promise.race([seen,sleep(4000)]); await sleep(60) };
   const box=w=>w.document.getElementById('promo');
   /* tap the pawn to the last rank and wait for the chooser, not a fixed time: a loaded runner overran 20 ms */
-  const push=async(w,el)=>{ tap(w,el,'f7'); tap(w,el,'f8'); await until(()=>!!box(w),4000) };
+  const push=async(w,el,a='f7',b='f8')=>{ tap(w,el,a); tap(w,el,b); await until(()=>!!box(w),4000) };
   const pick=async(w,p)=>{ box(w).querySelector(`[data-promo="${p}"]`).click(); await sleep(40) };
   const fen='8/5P1k/8/8/8/8/8/K7 w - - 0 60';
 
@@ -93,5 +93,97 @@ module.exports=async H=>{
     $('p-view').querySelector('[data-col="w"]').click(); await sleep(20);
     const bar=$('p-moves').querySelector('.wdl');
     assert(bar&&bar.title===bad+"'s score after this move"&&!bar.hasAttribute('data-x')&&!$('p-moves').querySelector('img'),'the name is only ever text');
+  }
+
+  /* the pages below were left out on 24 Dec: Tactics, Calculation and Blind tactics quietly took the piece the answer
+     wanted; Play, Endgames, Players and New position always made a queen. */
+  const mv=u=>[u.slice(0,2),u.slice(2,4),u[4]];
+
+  section('promo6: Tactics — you name the piece; a queen is a miss when the answer is a knight');
+  {
+    const {w}=await makePage(); await go(w,'#tactics'); const T=w.TacticsTab, S=T.state, el=w.document.getElementById('t-board');
+    await T.ensure(); const z=T.lib.find(x=>x.id==='3UYYx'), rec=()=>(w.Store.get('tactics-progress')||{})[z.id];
+    for(const [p,ok] of [['q',false],['n',true]]){
+      w.Store.put('tactics-progress',{}); T.load(z);
+      for(const i of [1,3]){ T.userMove(...mv(z.moves[i])); await until(()=>S.step===i+2&&!S.wait) }
+      const at=S.g.fen(); await push(w,el,'e7','e8');
+      assert(box(w)&&S.g.fen()===at&&!rec(),'it asks, and nothing is played or recorded yet');
+      await pick(w,p);
+      assert(S.solved===ok&&rec()&&rec().ok===ok,`e8=${p.toUpperCase()}: ${ok?'solved, first try':'a miss'}`);
+      if(!ok) assert(S.g.fen()===at&&/e8=Q\S* isn’t it/.test(w.document.getElementById('t-status-box').textContent),'… the status names the queen, and the pawn is back on e7');
+    }
+  }
+
+  section('promo7: Calculation — the piece is part of your line');
+  {
+    const {w}=await makePage(); await go(w,'#calc'); const C=w.CalcTab, S=C.state, el=w.document.getElementById('cc-board');
+    const z=JSON.parse(require('fs').readFileSync(H.SITE+'/data/calc.json','utf8')); const x=(Array.isArray(z)?z:Object.values(z).find(Array.isArray)).find(q=>q.id==='vYtZ2');
+    for(const [p,san,full] of [['q','f8=Q',false],['n','f8=N+',true]]){
+      C.load(x); for(const u of x.moves.slice(1,7)) C.userMove(...mv(u));
+      await push(w,el); assert(box(w)&&S.line.length===6,'it asks before the move joins your line');
+      await pick(w,p); assert(S.line[6]==='f7f8'+p&&w.document.getElementById('cc-line').textContent.includes(san),`your line says ${san}`);
+      if(full) for(const u of x.moves.slice(8)) C.userMove(...mv(u));
+      await C.submit(); const sc=w.Store.get('calc-progress')[x.id].score;
+      assert(S.sub&&(full?sc===1:sc<1),full?'with the knight the whole line is right':'with the queen the line is right only up to there');
+    }
+  }
+
+  section('promo8: Blind tactics — tapped, it asks; typed, the piece you name counts');
+  {
+    const {w}=await makePage(); await go(w,'#blind'); await until(()=>w.BlindTab.api&&w.BlindTab.api.lib&&w.BlindTab.api.state.cur);
+    const B=w.BlindTab.api, S=B.state, z=B.lib.find(x=>x.id==='bt-xwMvB'), rec=()=>(w.Store.get('blind-progress')||{})[z.id];
+    const start=async()=>{ w.Store.put('blind-progress',{}); B.load(z); B.submit(z.sol[0]); await until(()=>S.step===2) };
+    for(const [p,ok] of [['q',false],['n',true]]){
+      await start(); B.clickSquare('c7'); B.clickSquare('c8'); await until(()=>!!box(w),4000);
+      assert(box(w)&&!rec()&&S.step===2,'a tapped promotion asks; nothing is recorded yet');
+      await pick(w,p); assert(S.solved===ok&&rec()&&rec().ok===ok,`tapped c8=${p.toUpperCase()}: ${ok?'solved':'a miss'}`);
+    }
+    for(const [t,ok] of [['c8=Q',false],['c7c8q',false],['c8=N',true],['c7c8n',true]]){
+      await start(); B.submit(t); assert(!box(w)&&S.solved===ok&&rec().ok===ok,`typed ${t}: ${ok?'solved':'a miss'}, and no question`);
+    }
+    await start(); B.clickSquare('c7'); B.clickSquare('c8'); await until(()=>!!box(w),4000); B.load(z); await pick(w,'n');
+    assert(S.step===0&&!rec(),'a piece picked after another puzzle opened is dropped');
+  }
+
+  section('promo9: Play — an underpromotion can be played');
+  {
+    const {w}=await makePage(); w.SharedEngine.play=async()=>'h7g7'; await go(w,'#play');
+    const P=w.PlayTab, S=P.state, el=w.document.getElementById('pl-board');
+    P.fromPosition(fen,'w','win'); await sleep(20);
+    await push(w,el); assert(box(w)&&S.moves.length===0,'it asks before the move is played');
+    w.document.getElementById('promo-cancel').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:0})); await sleep(20);
+    assert(!box(w)&&S.moves.length===0&&S.g.fen()===fen,'Cancel: the pawn stays, it is still your move');
+    await push(w,el); await pick(w,'r'); await until(()=>S.moves.length===2);
+    assert(S.moves[0]==='f8=R'&&S.g.get('f8').type==='r','f8=R is in the game, and Stockfish answers it');
+  }
+
+  section('promo10: Endgames — the Saavedra: only c8=R wins');
+  {
+    const {w}=await makePage(); await go(w,'#endgames'); const E=w.EndgamesTab, S=E.state, el=w.document.getElementById('eg-board');
+    await E.ensure(); E.offline=true; const z=E.data.positions.find(x=>x.id==='r-saavedra'), rec=()=>(w.Store.get('endgame-progress')||{})[z.id];
+    const at='8/2P5/8/8/3r4/8/2K5/k7 w - - 0 1';   /* the study's sixth move */
+    for(const [p,ok] of [['q',false],['r',true]]){
+      w.Store.put('endgame-progress',{}); E.load({...z,fen:at}); await until(()=>S.phase==='play');
+      await push(w,el,'c7','c8'); assert(box(w)&&S.g.fen()===at&&!rec(),'it asks; nothing is graded yet');
+      await pick(w,p); await until(()=>!!rec());
+      assert(rec()&&rec().ok===ok&&S.phase===(ok?'done':'mistake'),`c8=${p.toUpperCase()}: ${ok?'wins':'lets the win slip'}`);
+    }
+  }
+
+  section('promo11: Players and New position — the piece you pick goes into the line');
+  {
+    const game=JSON.stringify({id:'n1',variant:'standard',speed:'rapid',status:'mate',createdAt:Date.UTC(2026,9,1),players:{white:{user:{name:'Rival'},rating:1900},black:{user:{name:'Other'},rating:1900}},winner:'white',moves:'e4 e5 Nf3 Nc6'});
+    const {w}=await makePage({fetch:async url=>/lichess\.org\/api\/games\/user\//.test(url)?{ok:true,status:200,text:async()=>game}:null});
+    const $=id=>w.document.getElementById(id), P=w.PlayersTab;
+    const line=['a4','b5','axb5','a6','bxa6','Bb7','a7','Bc6'];
+    await go(w,'#players'); await P.addPlayer('lichess','Rival',['rapid']); P.select('li-rival'); P.state.line=line.slice(); P.render();
+    await push(w,$('p-board'),'a7','b8'); assert(box(w)&&P.state.line.length===line.length,'Players: it asks before the move joins the line');
+    await pick(w,'n'); assert(P.state.line[line.length]==='axb8=N','axb8=N is in the line');
+    await go(w,'#openings'); w.OpeningsTab.renderList(); $('o-newpos').click(); await until(()=>!$('o-newmodal').hidden);
+    $('o-npfen').value=fen; $('o-npfenload').click();
+    await push(w,$('o-npboard')); assert(!!box(w),'New position asks too');
+    w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); await sleep(20);
+    assert(!box(w)&&!$('o-newmodal').hidden,'Escape closes only the question, not New position');
+    await push(w,$('o-npboard')); await pick(w,'b'); assert(/f8=B/.test($('o-npmoves').textContent),'f8=B is in its moves');
   }
 };

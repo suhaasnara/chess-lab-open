@@ -8,6 +8,7 @@ function init(){
   T=BlindTactics.mount($('bl-root'),{view:'blind',
     load:()=>fetch(Site.url('blind')).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json() }),
     store:{get:k=>Store.get(k),put:(k,v)=>Store.put(k,v)},
+    askPromotion,   /* a tap to the last rank asks which piece (js/shared.js) */
     settings:{get:()=>Settings.get('blind'),set:v=>Settings.set('blind',v)},
     onResult:()=>{ if(document.body.dataset.view==='progress') ProgressTab.render();
       /* the app's tap or buzz for the result just recorded (shared/native.js; nothing on the website) */

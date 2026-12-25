@@ -145,7 +145,7 @@ function next(){ const p=prog(); const L=list(); const i=L.findIndex(z=>S.cur&&z
 function status(tone,head,rest){ const el=$('cc-status'); el.className='status'+(tone?' '+tone:''); el.innerHTML=`<strong>${esc(head)}</strong>${esc(rest||'')}` }
 
 function init(){
-  board=makeBoard($('cc-board'),{onMove:userMove,expect:()=>{ if(!S.cur||S.sub) return null; const sol=S.cur.moves.slice(1); return S.line.every((u,i)=>same(u,sol[i]))?sol[S.line.length]:null }});
+  board=makeBoard($('cc-board'),{onMove:withPromotion(userMove,()=>S.cur&&!S.sub?S.g.fen():null)});
   endbar=endBanner($('cc-board'),()=>next(),'Next exercise');
   board.set(new Chess(),{locked:true});
   $('cc-submit').addEventListener('click',submit);

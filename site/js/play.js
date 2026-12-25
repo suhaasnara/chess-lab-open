@@ -212,7 +212,7 @@ async function reviewLichess(){ const r=await Net.review(pgn()); if(!r.ok) statu
 function status(tone,head,rest){ const el=$('pl-status'); el.className='status'+(tone?' '+tone:''); el.innerHTML=`<strong>${esc(head)}</strong>${esc(rest||'')}` }
 
 function init(){
-  board=makeBoard($('pl-board'),{onMove:userMove});
+  board=makeBoard($('pl-board'),{onMove:withPromotion(userMove,()=>S.g&&!S.over&&!S.busy&&S.g.turn()===S.me?S.g.fen():null)});
   board.set(new Chess(),{locked:true});
   renderGames(); offerResume();
   $('pl-new').addEventListener('click',newGame);

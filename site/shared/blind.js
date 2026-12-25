@@ -14,6 +14,8 @@
      store:    {get(key), put(key, value), subscribe?(fn)}   keys 'blind-progress' {id: {n, ok, okN, t, h?, a?}} and
                'blind-rating' {r, n, hist: [{t, r}]} (each site's own storage: Open localStorage, Chess Lab the account)
      settings: {get() -> object or null, set(object)}       the settings field 'blind' {lo, hi, plies, len, status}
+     askPromotion?(color, done): asks which piece a pawn tapped to the last rank becomes, then done('q'|'r'|'b'|'n') (not
+                called on Cancel). Without it the pawn becomes the piece the answer expects (Board.promoFor)
      onResult?(): after a result is saved (the site's Progress, Today...) }
    Returns {show(), state, load(puzzle), submit(text), clickSquare(sq), peek(), giveUp(), next(), filtered(), summary()}.
 
@@ -254,6 +256,8 @@ window.BlindTactics=(()=>{
       const legal=S.real.moves({square:from,verbose:true}).filter(m=>m.to===sq);
       if(!legal.length){ const p=S.real.get(sq); if(p&&p.color===S.real.turn()){ S.sel=sq; mark(); return }
         say('warn',`${from}–${sq} isn’t legal in the real position.`,' Not counted.'); return }
+      if(legal[0].promotion&&site.askPromotion){ const gen=S.gen, step=S.step;   /* an answer for a position that has gone is dropped */
+        site.askPromotion(S.real.turn(),p=>{ if(gen===S.gen&&step===S.step) attempt({from,to:sq,promotion:p}) }); return }
       attempt({from,to:sq,promotion:legal[0].promotion?Board.promoFor(from,sq,'q',expected()):undefined});
     }
     function mark(){ boardEl.querySelectorAll('.sq.bl-sel').forEach(x=>x.classList.remove('bl-sel')); if(S.sel){ const x=boardEl.querySelector(`.sq[data-sq="${S.sel}"]`); if(x) x.classList.add('bl-sel') } }
