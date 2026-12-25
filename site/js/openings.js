@@ -429,7 +429,7 @@ async function userMove(from,to,promo){
   S.busy=true; tools();
   if(S.op.rep){
     const file=repMovesAt(fen);
-    const hit=file.some(u=>u.slice(0,4)===uci.slice(0,4));
+    const hit=file.some(u=>sameUci(u,uci));
     if(hit){ repRecord(fen,true); await accept(fen,m,uci,file,1,'In your repertoire.',lid) }
     else{
       if(!file.length){ S.busy=false; return endLine('End of your prep in this line.') }
@@ -447,7 +447,7 @@ async function userMove(from,to,promo){
   }else{
     board.set(test,{last:m,locked:true,keepHint:true});   /* the move stands on the board while the book (and Stockfish) are asked */
     const bk=await Book.moves(fen,'masters'); if(lid!==S.lineId) return;
-    const row=bk&&bk.rows.find(r=>r.uci.slice(0,4)===uci.slice(0,4));
+    const row=bk&&bk.rows.find(r=>sameUci(r.uci,uci));
     const minShare=(+Settings.get('oshare')||3)/100;
     if(row&&(bk.demo||row.share>=minShare)){
       await accept(fen,m,uci,null,1,bk.demo?'A known line.':`Elite players chose ${m.san} in ${Math.round(row.share*100)}% of ${bk.total.toLocaleString()} games.`,lid);
@@ -471,7 +471,7 @@ async function userMove(from,to,promo){
           drop=wc(best)-wc(mine);
           if(drop<0.1){
             /* past the end of the book, a move as good as Stockfish's is simply right */
-            if(S.outBook&&!(bk&&bk.rows.length)) await accept(fen,m,uci,null,1,`Out of book: as good as Stockfish’s choice${a[0].uci.slice(0,4)===uci.slice(0,4)?'':' ('+sanOf(fen,a[0].uci)+')'}.`,lid);
+            if(S.outBook&&!(bk&&bk.rows.length)) await accept(fen,m,uci,null,1,`Out of book: as good as Stockfish’s choice${sameUci(a[0].uci,uci)?'':' ('+sanOf(fen,a[0].uci)+')'}.`,lid);
             else await accept(fen,m,uci,null,0.5,`Off book but playable (about ${Math.abs(best-mine).toFixed(1)} pawns from the top move).`,lid);
             return }
           verdictText=`${m.san} loses about ${(best-mine).toFixed(1)} pawns. Best here: ${top?sanOf(fen,top.uci):sanOf(fen,a[0].uci)}.`;
@@ -669,7 +669,7 @@ function renderSide(){
   if(S.op.rep){
     /* start lines from the position on the board (moves you can step back to with ←) */
     const v=browsing()?S.browse:S.log.length, ms=S.log.slice(0,v).map(x=>x.san), cur=S.op.moves||[];
-    const okStart=v>0&&S.log.slice(0,v).every(x=>repMovesAt(x.before).some(u=>u.slice(0,4)===x.uci.slice(0,4)));
+    const okStart=v>0&&S.log.slice(0,v).every(x=>repMovesAt(x.before).some(u=>sameUci(u,x.uci)));
     if(okStart&&!(ms.length===cur.length&&ms.every((m,i)=>m===cur[i]))){ const b=document.createElement('button'); b.className='btn sm'; b.id='o-setstart';
       b.textContent='Start lines here'; b.title='This repertoire’s lines start from the position on the board ('+startText(ms,startFen())+')';
       b.addEventListener('click',()=>{ Store.put('ostart-'+S.op.id,{moves:ms}); S.op.moves=ms.slice(); renderList(); newLine() }); btns.appendChild(b) }
@@ -873,7 +873,7 @@ function init(){
   applyPin(); if(PINQ&&PINQ.addEventListener) PINQ.addEventListener('change',applyPin); addEventListener('hashchange',()=>setTimeout(applyPin,0));
   $('o-more').addEventListener('click',()=>{ const t=$('o-tools'), on=!t.classList.contains('more'); t.classList.toggle('more',on); $('o-more').setAttribute('aria-expanded',String(on)) });
   $('o-tools').addEventListener('click',e=>{ if(e.target.closest('button')&&!e.target.closest('#o-more')) { $('o-tools').classList.remove('more'); $('o-more').setAttribute('aria-expanded','false') } });
-  board=makeBoard($('o-board'),{onMove:userMove,expect:()=>S.op&&S.op.rep?repMovesAt(S.g.fen()):null});
+  board=makeBoard($('o-board'),{onMove:withPromotion(userMove,()=>S.g&&S.g.fen())});
   $('o-pick').addEventListener('click',()=>setPop($('o-pop').hidden));
   document.addEventListener('pointerdown',e=>{ if(!$('o-pop').hidden&&!e.target.closest('.opick')&&!e.target.closest('.modal')) setPop(false) });
   $('o-search').addEventListener('input',e=>renderList(e.target.value));

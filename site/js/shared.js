@@ -233,6 +233,38 @@ function sanOf(fen,uci){
   return m?m.san:uci;
 }
 
+/* The same move? Compares the promotion piece too (f7f8r is not f7f8q); a uci with no letter means a queen. */
+const sameUci=(a,b)=>!!a&&!!b&&a.slice(0,4)===b.slice(0,4)&&(a[4]||'q')===(b[4]||'q');
+
+/* The promotion chooser: a tap or drag can't say which piece, so the board hands over 'q'. A page that judges the move
+   against an answer asks instead (24 Dec 2026): picking the answer's piece for the visitor would give it away.
+   askPromotion(color,done): a small dialog, Queen first; done('q'|'r'|'b'|'n'), and nothing at all on Cancel. The Tab
+   loop, Escape and the focus going back are shared/keys.js's (Dialogs). Q R B N pick; no other key reaches the page. */
+function askPromotion(color,done){
+  const old=document.getElementById('promo'); if(old) old.remove();
+  const d=document.createElement('div'); d.className='modal'; d.id='promo';
+  d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby','promo-title');
+  d.innerHTML=`<div class="card promocard"><h2 id="promo-title">Promote to</h2><div class="promorow">${[['q','Queen'],['r','Rook'],['b','Bishop'],['n','Knight']]
+    .map(([p,n])=>`<button type="button" class="promopc" data-promo="${p}" aria-label="${n}" title="${n}"><span class="pc ${color}${p.toUpperCase()}"></span></button>`).join('')}</div><button type="button" class="btn" id="promo-cancel">Cancel</button></div>`;
+  const close=()=>{ removeEventListener('hashchange',close); d.remove() };
+  const pick=p=>{ close(); done(p) };
+  /* the press that moved the pawn can end as a click on this dialog: only a press that started here counts (or a click
+     with no pointer at all: the keyboard, a screen reader) */
+  let pressed=false; d.addEventListener('pointerdown',()=>{ pressed=true });
+  d.addEventListener('click',e=>{ if(!pressed&&e.detail!==0) return; pressed=false;
+    const b=e.target.closest('[data-promo]'); if(b) pick(b.dataset.promo); else if(e.target===d||e.target.id==='promo-cancel') close() });
+  d.addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||['Tab','Escape','Enter',' '].includes(e.key)) return;
+    e.stopPropagation(); const k=e.key.toLowerCase(); if(!e.repeat&&/^[qrbn]$/.test(k)){ e.preventDefault(); pick(k) } });
+  addEventListener('hashchange',close);
+  document.body.appendChild(d);
+}
+/* A board's onMove that asks for the piece first. fenNow() -> the position on the board: an answer given after it
+   changed belongs to nothing and is dropped. */
+const withPromotion=(onMove,fenNow)=>(from,to,promo)=>{
+  if(!promo) return onMove(from,to,promo);
+  const fen=fenNow(); if(!fen) return;
+  askPromotion(fen.split(' ')[1],p=>{ if(fenNow()===fen) onMove(from,to,p) }) };
+
 /* Arrows and circles (window.Shapes): shared/shapes.js. */
 
 /* ---------- PGN move marks and evaluation signs ($1 = !, $14 = ⩲, ...) ---------- */
