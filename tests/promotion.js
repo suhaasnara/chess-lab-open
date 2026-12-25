@@ -3,12 +3,13 @@
 'use strict';
 
 module.exports=async H=>{
-  const {makePage,sleep,assert,section}=H;
+  const {makePage,sleep,until,assert,section}=H;
   const tap=(w,el,sq)=>{ const q=el.querySelector(`.sq[data-sq="${sq}"]`);
     q.dispatchEvent(new w.MouseEvent('pointerdown',{button:0,bubbles:true,clientX:1,clientY:1}));
     el.dispatchEvent(new w.MouseEvent('pointerup',{button:0,bubbles:true,clientX:1,clientY:1})) };
-  const push=(w,el)=>{ tap(w,el,'f7'); tap(w,el,'f8') };
   const box=w=>w.document.getElementById('promo');
+  /* tap the pawn to the last rank and wait for the chooser, not a fixed time: a loaded runner overran 20 ms */
+  const push=async(w,el)=>{ tap(w,el,'f7'); tap(w,el,'f8'); await until(()=>!!box(w),4000) };
   const pick=async(w,p)=>{ box(w).querySelector(`[data-promo="${p}"]`).click(); await sleep(40) };
   const fen='8/5P1k/8/8/8/8/8/K7 w - - 0 60';
 
@@ -18,25 +19,25 @@ module.exports=async H=>{
     assert(w.eval("sameUci('f7f8r','f7f8r')&&!sameUci('f7f8r','f7f8q')&&sameUci('f7f8','f7f8q')&&sameUci('e2e4','e2e4')&&!sameUci('e2e4',null)"),'sameUci: the piece counts, no letter is a queen');
     const mk=(id,o)=>Object.assign({id,fen,drop:0.35,date:'2026-11-01',opp:'Opp',site:'lichess',color:'w',v:1,before:6},o);
     const list=[mk('p1',{played:'f8=Q',playedUci:'f7f8q',best:'f7f8r'}),mk('p2',{played:'Kb2',playedUci:'a1b2',best:'f7f8r'})];
-    w.Store.put('adrills',list); w.location.hash='#drills'; await sleep(60);
+    w.Store.put('adrills',list); w.location.hash='#drills'; await sleep(60); await until(()=>!!w.DrillsTab&&!!w.document.getElementById('d-board'),4000);
     const D=w.DrillsTab, S=D.state, el=w.document.getElementById('d-board'), rec=id=>(w.Store.get('adrills-progress')||{})[id];
-    D.load(list[0]); push(w,el); await sleep(20);
+    D.load(list[0]); await push(w,el); await sleep(20);
     assert(box(w)&&box(w).querySelectorAll('[data-promo]').length===4&&S.g.fen()===fen,'a pawn to the last rank asks for the piece; nothing is played yet');
     assert(box(w).querySelector('[data-promo]').dataset.promo==='q'&&box(w).contains(w.document.activeElement),'the same order every time, with the focus inside');
     w.document.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); await sleep(20);
     assert(!box(w)&&!rec('p1')&&!S.done,'Escape: no move, nothing recorded');
-    push(w,el); box(w).querySelector('[data-promo="q"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1})); await sleep(20);
+    await push(w,el); box(w).querySelector('[data-promo="q"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true,detail:1})); await sleep(20);
     assert(!!box(w)&&!rec('p1'),'the end of the press that moved the pawn does not pick a piece');
     await pick(w,'r');
     assert(S.done&&rec('p1')&&rec('p1').ok===true&&S.g.get('f8').type==='r','f8=R is right when the game move was f8=Q');
-    D.load(list[0]); push(w,el); await pick(w,'q');
+    D.load(list[0]); await push(w,el); await pick(w,'q');
     assert(!S.done&&/f8=Q is the game move/.test(w.document.getElementById('d-status').textContent),'f8=Q is still the game move');
-    D.load(list[1]); push(w,el); await pick(w,'q');
+    D.load(list[1]); await push(w,el); await pick(w,'q');
     assert(!S.done&&rec('p2').ok===false,'a queen is not accepted for f8=R');
-    D.load(list[0]); push(w,el);
+    D.load(list[0]); await push(w,el);
     box(w).querySelector('button').dispatchEvent(new w.KeyboardEvent('keydown',{key:'n',bubbles:true,cancelable:true})); await sleep(40);
     assert(!box(w)&&S.cur.id==='p1','N picks the knight, not the next drill');
-    D.load(list[0]); push(w,el); D.load(mk('p3',{fen:'8/5P2/7k/8/8/8/8/K7 w - - 0 60',played:'Kb2',playedUci:'a1b2',best:'f7f8r'})); await pick(w,'r');
+    D.load(list[0]); await push(w,el); D.load(mk('p3',{fen:'8/5P2/7k/8/8/8/8/K7 w - - 0 60',played:'Kb2',playedUci:'a1b2',best:'f7f8r'})); await pick(w,'r');
     assert(!S.done&&!rec('p3'),'a piece picked after the position changed is dropped');
   }
 
@@ -48,7 +49,7 @@ module.exports=async H=>{
     const B=w.BlunderCheckTab, S=B.state, el=w.document.getElementById('bc-board');
     for(const [p,ok] of [['q',false],['r',true]]){
       B.open(d.id); B.move('h7','g7'); await sleep(1400);
-      push(w,el); await pick(w,p);
+      await push(w,el); await pick(w,p);
       assert(S.phase==='done'&&S.okMove===ok,`f8=${p.toUpperCase()}: ${ok?'right':'wrong (your game move)'}`);
     }
   }
@@ -60,7 +61,7 @@ module.exports=async H=>{
     const game={id:'promo-test',own:true,fen,white:'A',black:'B',date:'2026',result:'1-0',winner:'w',theory:0,moves:['f8=R','Kg7'],maxpts:1,m:{0:{pts:1,alts:['f7f8n']}}};
     for(const [p,k] of [['r','got'],['n','alsoGood'],['q','missed']]){
       await G.load(game); for(let i=0;i<60&&S.busy;i++) await sleep(25); await sleep(700);
-      push(w,el); await pick(w,p);
+      await push(w,el); await pick(w,p);
       assert(S.rows.length===1&&S[k]===1,`f8=${p.toUpperCase()} counts as ${k}`);
     }
   }
