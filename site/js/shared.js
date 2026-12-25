@@ -236,8 +236,9 @@ function sanOf(fen,uci){
 /* The same move? Compares the promotion piece too (f7f8r is not f7f8q); a uci with no letter means a queen. */
 const sameUci=(a,b)=>!!a&&!!b&&a.slice(0,4)===b.slice(0,4)&&(a[4]||'q')===(b[4]||'q');
 
-/* The promotion chooser: a tap or drag can't say which piece, so the board hands over 'q'. A page that judges the move
-   against an answer asks instead (24 Dec 2026): picking the answer's piece for the visitor would give it away.
+/* The promotion chooser: a tap or drag can't say which piece, so the board hands over 'q'. Every board that
+   takes moves asks instead (24 Dec 2026): picking the answer's piece for the visitor would give it away, and always
+   making a queen left no way to underpromote.
    askPromotion(color,done): a small dialog, Queen first; done('q'|'r'|'b'|'n'), and nothing at all on Cancel. The Tab
    loop, Escape and the focus going back are shared/keys.js's (Dialogs). Q R B N pick; no other key reaches the page. */
 function askPromotion(color,done){

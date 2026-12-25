@@ -272,7 +272,7 @@ function init(){
   TV.fitBoard('#eg-wrap','#eg-tools');
   TV.bar('#eg-tools',{prev:'#eg-prev',next:'#eg-fwd',primary:'#eg-next',note:'#eg-step',more:['#eg-back','#eg-retry','#eg-flip','#eg-lichess','#eg-delpos','#eg-readslot'],host:'#endgames'});   /* 14 Nov: the shared bottom bar on phones and iPads */
   $('eg-moves').addEventListener('click',e=>{ const b=e.target.closest('.vmv[data-at]'); if(b&&S.sol){ S.view=+b.dataset.at; showSol(); buttons() } });
-  board=makeBoard($('eg-board'),{onMove:userMove});
+  board=makeBoard($('eg-board'),{onMove:withPromotion(userMove,()=>S.cur&&S.phase==='play'&&!S.busy&&S.look==null&&S.g.turn()===S.me?S.g.fen():null)});
   endbar=endBanner($('eg-board'),()=>next(),'Next endgame');
   board.set(new Chess('8/8/8/4k3/8/8/8/4K3 w - - 0 1'),{locked:true});
   const first=()=>{ if(!S.cur&&DATA&&DATA.positions.length&&document.body.dataset.view==='endgames') load(DATA.positions[0]) };   /* opens on the first ending, as Chess Lab does */

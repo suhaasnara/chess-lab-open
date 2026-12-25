@@ -259,7 +259,7 @@ function ensureToday(serves){
     .catch(()=>ensure());
 }
 function init(){
-  board=makeBoard($('t-board'),{onMove:userMove,expect:()=>S.cur&&!S.solved&&!S.sol?expected():null});
+  board=makeBoard($('t-board'),{onMove:withPromotion(userMove,()=>S.cur&&!S.solved&&!S.sol&&!S.wait?S.g.fen():null)});
   endbar=endBanner($('t-board'),()=>next(),'Next puzzle');
   board.set(new Chess(),{locked:true});
   /* the puzzle library (2.9 MB) loads when a page needs it (Tactics: ensure(); Today: its slice, ensureToday()), not on every visit (14 Nov 2026) */

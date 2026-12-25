@@ -2,26 +2,31 @@
 'use strict';
 
 module.exports=async H=>{
-  const {makePage,sleep,assert,section}=H;
+  const {makePage,sleep,until,assert,section}=H;
   /* a tap on one square, then another (the way a phone moves a piece) */
   const tap=(w,el,sq)=>{ const q=el.querySelector(`.sq[data-sq="${sq}"]`);
     q.dispatchEvent(new w.MouseEvent('pointerdown',{button:0,bubbles:true,clientX:1,clientY:1}));
     el.dispatchEvent(new w.MouseEvent('pointerup',{button:0,bubbles:true,clientX:1,clientY:1})) };
   const tapMove=(w,el,u)=>{ tap(w,el,u.slice(0,2)); tap(w,el,u.slice(2,4)) };
 
-  section('t106: a promotion becomes the piece the exercise expects (roadmap #273)');
+  section('t106: a tactic that promotes to a knight can be solved, by picking the knight (roadmap #273; asked since 24 Dec 2026)');
   {
     const {w}=await makePage();
     const B=w.Board;
     assert(B.promoFor('e7','e8','q','e7e8n')==='n'&&B.promoFor('e7','e8','q',['a2a3','e7e8r'])==='r','promoFor: the expected piece when the squares match');
-    assert(B.promoFor('e7','e8','q','d7d8n')==='q'&&B.promoFor('e7','e8','q',null)==='q'&&B.promoFor('e2','e4',undefined,'e2e4')===undefined,'… and the tap’s own piece otherwise (no promotion stays none)');
-    w.location.hash='#tactics'; await w.TacticsTab.ensure(); await sleep(30);
+    assert(B.promoFor('e7','e8','q','d7d8n')==='q'&&B.promoFor('e7','e8','q',null)==='q'&&B.promoFor('e2','e4',undefined,'e2e4')===undefined,'… and the tap’s own piece otherwise (no promotion stays none): kept for a site that doesn’t ask');
+    { const seen=new Promise(r=>w.addEventListener('hashchange',r,{once:true})); w.location.hash='#tactics'; await Promise.race([seen,sleep(4000)]) }   /* the chooser closes on a hashchange: let the tab's own come first */
+    await w.TacticsTab.ensure(); await sleep(30);
     const T=w.TacticsTab, z=T.lib.find(x=>x.id==='3UYYx'), el=w.document.getElementById('t-board');
     assert(z&&z.moves[z.moves.length-1]==='e7e8n','the knight-promotion tactic is in the set');
     T.load(z); await sleep(30);
-    for(let i=1;i<z.moves.length;i+=2){ tapMove(w,el,z.moves[i]); await sleep(i<z.moves.length-1?520:40) }
+    const promo=()=>w.document.getElementById('promo');
+    for(let i=1;i<z.moves.length;i+=2){ tapMove(w,el,z.moves[i]); if(i<z.moves.length-1) await until(()=>T.state.step===i+2&&!T.state.wait) }
+    await until(()=>!!promo());
+    assert(promo()&&!T.state.solved&&!(w.Store.get('tactics-progress')||{})[z.id],'tapping e7 then e8 asks which piece: the page does not pick the answer’s');
+    promo().querySelector('[data-promo="n"]').click(); await sleep(40);
     const rec=(w.Store.get('tactics-progress')||{})[z.id];
-    assert(T.state.solved&&rec&&rec.ok===true,'tapping e7 then e8 solves it with a knight, first try');
+    assert(T.state.solved&&rec&&rec.ok===true,'the knight solves it, first try');
     assert(T.state.g.get('e8').type==='n','… and the board shows a knight on e8');
   }
   section('t107: Hint and moves wait while the reply is coming (roadmap #274)');

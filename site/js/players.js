@@ -153,7 +153,7 @@ function render(){
         <p class="note" style="margin:6px 0 0">${gamesOf(p).length} of ${p.games.length} games${gamesOf(p).length?'':': none match, so nothing shows'}. The explorer, records and sheet follow this.</p></div>
       <div class="card"><span class="label">As White they open</span><p class="ptxt">${fm('w')}</p><span class="label">As Black they answer</span><p class="ptxt">${fm('b')}</p></div>
       <div class="card"><label class="label" for="pl-note">Your notes on ${esc(p.name)}</label><textarea id="pl-note" rows="4" placeholder="What you know about them: favourite lines, time trouble, how your games went…" style="width:100%;margin-top:6px">${esc(noteOf(p.id))}</textarea><p class="note" style="margin:4px 0 0">Kept on this device, printed on the pre-round sheet.</p></div></div>`;
-  S.board=makeBoard($('p-board'),{onMove:(f,t,pr)=>{ const g=cur(); const m=g.move({from:f,to:t,promotion:pr||'q'}); if(m){ S.line.push(m.san); drawExplorer() } }});
+  S.board=makeBoard($('p-board'),{onMove:withPromotion((f,t,pr)=>{ const g=cur(); const m=g.move({from:f,to:t,promotion:pr||'q'}); if(m){ S.line.push(m.san); drawExplorer() } },()=>cur().fen())});
   drawExplorer();
 }
 function cur(){ const g=new Chess(); for(const s of S.line) if(!g.move(s)) break; return g }
