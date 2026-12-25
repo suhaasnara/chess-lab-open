@@ -10,6 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the pull request's own commits, for the address check below
+      - name: New commits carry a noreply address (a commit here is public for good; the address itself is not printed)
+        if: github.event_name == 'pull_request'
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=$(git log --format='%h %ae' "$RANGE" | awk 'tolower($2) !~ /^([^@]*@users\.noreply\.github\.com|noreply@[a-z.]+)$/ {print $1}')
+          if [ -n "$bad" ]; then echo "Author email is not a noreply address in:" $bad; exit 1; fi
       - name: Privacy guard (nothing from the private kit may enter this repo)
         run: python3 tools/privacy_guard.py . && python3 tests/guard_test.py
       - uses: actions/setup-node@v4
