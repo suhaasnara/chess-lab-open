@@ -155,6 +155,19 @@ const evCache={ raw(id){ const c=Store.get(EVKEY)||{}; return c[id]||null },
     if(f&&p) c[id].p=p;
     const ks=Object.keys(c); if(ks.length>EVMAX) for(const k of ks.slice(0,ks.length-EVMAX)) delete c[k]; Store.put(EVKEY,c) } };
 let stopReq=false;
+/* One search for the report (26 Dec 2026). iOS freezes the app a few seconds after you leave it, and the engine's time
+   limit has passed by the time it wakes, so the search under way comes back cut short (.partial) or with no line at all.
+   Its shallow answer was then kept as that position's eval for good (or its blunder check or drill was dropped). A search
+   cut short while the page was away is asked again, twice at most, also when Stop was pressed (the last position of a
+   game would be kept cut short); one that is only slow, with the page in view all along, keeps what it had, as before. */
+let awayAt=0; if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{ awayAt=Date.now() });
+async function search(fen,depth,mpv,limit){
+  for(let n=0;;n++){
+    const t0=Date.now(), a=await SharedEngine.analyse(fen,depth,mpv,limit).catch(()=>null);
+    const whole=a&&a.length&&!a.partial, away=document.hidden||awayAt>=t0;
+    if(whole||!away||n>=2||SharedEngine.failed) return a;
+  }
+}
 /* where a game's evals come from: 'lichess' (server analysis), 'file' (evals in the PGN), 'standard' / 'deep' (here) */
 async function evalsFor(game,budget,onStep){
   if(game.analysis){ game.evsrc=game.site==='lichess'?'lichess':'file';
@@ -175,8 +188,8 @@ async function evalsFor(game,budget,onStep){
     /* stalemate: Stockfish answers with no line (bestmove (none)), which read as no answer, so a game ending in stalemate
        could never be analysed (deep review, 3 Dec 2026); it is a draw, 0 */
     if(g.in_stalemate()){ evs.push(0); break }
-    let a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);
-    if((!a||!a.length)&&!stopReq&&!SharedEngine.failed) a=await SharedEngine.analyse(g.fen(),depth,1,m==='deep'?30000:9000).catch(()=>null);   /* one more try */
+    let a=await search(g.fen(),depth,1,m==='deep'?30000:9000);
+    if((!a||!a.length)&&!stopReq&&!SharedEngine.failed) a=await search(g.fen(),depth,1,m==='deep'?30000:9000);   /* one more try */
     /* no answer: the game is not analysed (27 Nov 2026, roadmap #271: the eval before, or 0, was stored for the position
        and the game cached as analysed, so made-up drops and drills came from it). Nothing is kept; the next run redoes it. */
     if(!a||!a.length){ game.evfail=true; return null }
@@ -281,8 +294,8 @@ async function findBlunderChecks(rows,m,onStep){
     const key=c.fen+'|'+c.uci; let e=cache[key];
     if(!e||!(e.d>=depth)){
       const lim=m==='deep'?30000:9000;
-      const real=await SharedEngine.analyse(c.fen,depth,3,lim).catch(()=>null);
-      const nul=real&&real.length?await SharedEngine.analyse(c.nul,depth,3,lim).catch(()=>null):null;
+      const real=await search(c.fen,depth,3,lim);
+      const nul=real&&real.length?await search(c.nul,depth,3,lim):null;
       if(real&&real.length&&nul&&nul.length){ e={d:depth,r:real.map(x=>[x.uci,x.cp]),n:nul.map(x=>[x.uci,x.cp])}; delete cache[key]; cache[key]=e; fresh++ } else e=null }
     if(e){ const r=await bcRecord(c,e); if(r) out.push(r) }
     onStep&&onStep(++i,cands.length);
@@ -594,13 +607,13 @@ async function verifyDrill(fen,uci,m,cache){
   const key=fen+'|'+uci, d=VDEPTH[m]||16, c=cache[key];
   if(c&&c.d>=d) return c;
   const P=x=>x.mate!=null?(x.mate>0?MATE/100:-MATE/100):x.cp;
-  const a=await SharedEngine.analyse(fen,d,3,15000).catch(()=>null); if(!a||!a.length||!a[0].uci) return null;
+  const a=await search(fen,d,3,15000); if(!a||!a.length||!a[0].uci) return null;
   const row=a.find(x=>x.uci&&x.uci.slice(0,4)===uci.slice(0,4)&&(x.uci[4]||'')===(uci[4]||'')); let mine;
   if(row) mine=P(row);
   else{ const g=new Chess(fen); if(!g.move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||undefined})) return null;
     if(g.in_checkmate()) mine=MATE/100;
     else if(g.in_draw()||g.in_stalemate()) mine=0;
-    else{ const b=await SharedEngine.analyse(g.fen(),d,1,15000).catch(()=>null); if(!b||!b.length) return null; mine=-P(b[0]) } }
+    else{ const b=await search(g.fen(),d,1,15000); if(!b||!b.length) return null; mine=-P(b[0]) } }
   const r={d,best:a[0].uci,drop:Math.max(0,+(wc(P(a[0]))-wc(mine)).toFixed(3))};
   cache[key]=r; return r;
 }
