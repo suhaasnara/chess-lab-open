@@ -207,8 +207,12 @@ const fmtEval=p=>p==null?'':(p>0?'+':'')+p.toFixed(1);
    (App Review 2.5.2: an app must not download code). */
 window.SharedEngine=(()=>{
   const HERE=(p=>{ try{ return new URL(p,location.href).href }catch(e){ return p } });
+  /* How long the engine may take to answer the first time, its download (5.5 MB) included. It was 12 s, so on a line under
+     about 4 Mbit/s the download was cut off, thrown away, and the engine never started (26 Dec 2026). An engine that
+     can't run in this browser says so at once and doesn't wait for this; 3 minutes covers a line of 0.25 Mbit/s. */
+  const START_MS=180000;
   const all=[
-    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),12000]];
+    ['Stockfish 18 lite',HERE('sf/stockfish-18-lite-single.js'),HERE('sf/stockfish-18-lite-single.wasm'),START_MS]];
   const use=all;
   const e=EngineKit.create(use); e.sources=use.map(x=>x[0]); return e;
 })();
