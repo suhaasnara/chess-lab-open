@@ -36,4 +36,19 @@ module.exports=async H=>{
     assert(again===first,'the report drawn again is the same');
     assert(made===0,'and sets up no chess.js game to do it ('+made+'; 4 games used to take '+(4*4)+' or more)');
   }
+
+  section('speed: the puzzle list reads the stored results once, not once a row');
+  {
+    const {w:v}=await makePage(); v.location.hash='#tactics'; await v.TacticsTab.ensure(); await sleep(60);
+    const T=v.TacticsTab, p={}; T.lib.forEach((z,i)=>{ if(i%3) p[z.id]={ok:i%3>1,t:1} }); v.Store.put('tactics-progress',p);
+    const get=v.Store.get; let n=0; v.Store.get=k=>{ if(k==='tactics-progress') n++; return get(k) };
+    T.next(); await sleep(20); v.Store.get=get;
+    const rows=v.document.querySelectorAll('#t-list .drill').length;
+    assert(rows>=50,'the list shows '+rows+' puzzles');
+    assert(n<=12,'Next reads the stored results '+n+' times (it was once more for every row)');
+    T.state.status='All'; T.next(); await sleep(20);
+    const L=[...v.document.querySelectorAll('#t-list .drill')].filter(r=>r.dataset.id!==T.state.cur.id).map(r=>[r,T.lib.find(z=>z.id===r.dataset.id)]);
+    const said=L.every(([r,z])=>r.textContent.includes(v.Puzzles.title(z.id,v.eval('themeName')(z.motif),!!p[z.id],v.Puzzles.num(T.lib,z.id))));
+    assert(L.some(([,z])=>p[z.id])&&L.some(([,z])=>!p[z.id])&&said,'and each row is still titled by whether that puzzle was tried');
+  }
 };

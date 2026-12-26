@@ -92,7 +92,7 @@ function renderL(){
   const el=$('t-list'), p=prog(), list=daily(filtered());
   $('t-listlabel').textContent=`${list.length.toLocaleString()} puzzle${list.length===1?'':'s'}${list.length>200?' · showing the first 200':''}`;
   el.innerHTML=list.slice(0,200).map(z=>{ const st=p[z.id];
-    return TV.row({badge:z.rating||'—',title:esc(Puzzles.title(z.id,themeName(z.motif),doneNow(z),numOf(z))),meta:z.op?esc(opName(z.op)):'Lichess',
+    return TV.row({badge:z.rating||'—',title:esc(Puzzles.title(z.id,themeName(z.motif),doneNow(z,p),numOf(z))),meta:z.op?esc(opName(z.op)):'Lichess',
       right:TV.dots([[st?(st.ok?'good':'bad'):'','Puzzle']]),current:!!(S.cur&&S.cur.id===z.id),data:{id:z.id}}) }).join('');
   el.classList.toggle('isempty',!list.length);
   if(!list.length) el.innerHTML=LOADFAIL?'<p class="empty">The puzzle library could not load. Check the connection and open the tab again.</p>':'<p class="empty">No puzzles match these filters. Try Any rating or Any status.</p>';
@@ -101,7 +101,9 @@ function renderL(){
 /* Is the theme shown? (shared/puzzles.js: "shown when solved"). For the puzzle on the board: once it is solved or its
    answer shown (the second Hint), or if it was done before this try. A wrong first try no longer gives it away
    (26 Nov 2026, roadmap #287: it showed the theme in the title and the chip after the first miss). Other puzzles: once tried. */
-const doneNow=z=>S.cur&&z.id===S.cur.id?!!(S.solved||S.hintStage>=2||S.seen):!!prog()[z.id];
+/* p: the stored results, when the caller has them (the list asks for 200 rows: reading them again for each row held the
+   page for a second on a phone after a year of puzzles, 26 Dec 2026) */
+const doneNow=(z,p)=>S.cur&&z.id===S.cur.id?!!(S.solved||S.hintStage>=2||S.seen):!!(p||prog())[z.id];
 /* "Puzzle n": its place in the whole set (a puzzle from Today's slice carries it as n) */
 const numOf=z=>z.n||Puzzles.num(LIB,z.id);
 /* the facts card */
