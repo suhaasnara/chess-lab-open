@@ -18,8 +18,14 @@
      file, on the last move read). A side line before a game's first move ("( 1. c4 … )", a chapter written as one side
      line) is read from the game's start. A null move (-- or Z0) ends its line. */
 window.PGN=(()=>{
+  /* is a pawn of the side to move beside the pawn that just went two squares? */
+  function beside(f){
+    const up=f[3][1]==='6', row=(f[0].split('/')[up?3:4]||'').replace(/\d/g,n=>'.'.repeat(+n)), x=f[3].charCodeAt(0)-97, p=f[1]==='w'?'P':'p';
+    return row[x-1]===p||row[x+1]===p;
+  }
   function normKey(fen){
     const f=fen.split(' ');
+    if(f[3]&&f[3]!=='-'&&!beside(f)) f[3]='-';   /* no pawn next to it: no capture, and no need to ask chess.js (26 Dec 2026; the same key) */
     if(f[3]&&f[3]!=='-'){ const g=new Chess(fen); if(!g.moves({verbose:true}).some(m=>m.flags.includes('e'))) f[3]='-' }
     return f.slice(0,4).join(' ');
   }
@@ -32,10 +38,37 @@ window.PGN=(()=>{
   function shapes(c){ const out=[]; String(c).replace(/\[%c(?:al|sl)\s+([^\]]*)\]/g,(_,l)=>{ for(const x of l.split(/[\s,]+/)) if(/^[GRBY][a-h][1-8]([a-h][1-8])?$/.test(x)) out.push(x); return '' }); return [...new Set(out)].join(' ') }
   function cleanNote(c){ return String(c).replace(/\[%[^\]]*\]/g,'').replace(/StartFEN[\s\S]*?EndFEN/g,' ').replace(/StartBracket/g,'(').replace(/EndBracket/g,')')
     .replace(/\[\/(?:course|variation)\/[^\]]*\]/g,'').replace(/[\uE000-\uF8FF\uFFFD]/g,'').replace(/\s+/g,' ').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').trim().replace(/^[()\s]*$/,'') }
+  /* A move in ordinary notation (Nf3, exd5, Rad1, O-O, e8=Q+), made on g: the same result as g.move(san,{sloppy:true}),
+     several times faster (26 Dec 2026, roadmap CLR-193). chess.js finds a move by writing the notation of every legal
+     move, twice. This finds the piece that can reach the square, plays it by its squares, and keeps it only when
+     chess.js's own notation for it is the one in the file; anything else (long notation, an illegal or unclear move) is
+     left to chess.js as before. */
+  const SAN=/^(?:([KQRBN])([a-h])?([1-8])?x?([a-h])([1-8])|(?:([a-h])x)?([a-h])([1-8])(?:=?([QRBN]))?)[+#]?$/;
+  const bare=s=>s.replace(/=/,'').replace(/[+#]?[?!]*$/,'');   /* as chess.js compares them */
+  const DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]], ROOK=[[1,0],[-1,0],[0,1],[0,-1]], ALL=DIAG.concat(ROOK);
+  const STEPS={N:[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]],B:DIAG,R:ROOK,Q:ALL,K:ALL};
+  const sq=(f,r)=>String.fromCharCode(97+f)+(r+1), on=(f,r)=>f>=0&&f<8&&r>=0&&r<8;
+  function play(g,san){
+    const c=g.turn(), want=bare(san);
+    const tryIt=(from,to,promotion)=>{ const r=g.move(promotion?{from,to,promotion}:{from,to}); if(!r) return null; if(bare(r.san)===want) return r; g.undo(); return null };
+    let r=null, m;
+    if(want==='O-O'||want==='O-O-O'){ const rank=c==='w'?'1':'8'; r=tryIt('e'+rank,(want==='O-O'?'g':'c')+rank) }
+    else if((m=SAN.exec(san))){
+      if(m[1]){ const f=m[4].charCodeAt(0)-97, k=+m[5]-1, type=m[1].toLowerCase(), slide=m[1]!=='N'&&m[1]!=='K', to=m[4]+m[5];
+        for(const [df,dr] of STEPS[m[1]]){ let x=f+df, y=k+dr;
+          for(;on(x,y);x+=df,y+=dr){ const p=g.get(sq(x,y));
+            if(p){ if(p.type===type&&p.color===c&&(!m[2]||m[2]===sq(x,y)[0])&&(!m[3]||m[3]===sq(x,y)[1])) r=tryIt(sq(x,y),to); break }
+            if(!slide) break }
+          if(r) break } }
+      else { const to=m[7]+m[8], back=c==='w'?-1:1, k=+m[8]-1, promo=m[9]&&m[9].toLowerCase();
+        const from=m[6]?(on(0,k+back)?m[6]+(k+back+1):null):[k+back,k+2*back].filter(y=>on(0,y)).map(y=>m[7]+(y+1)).find(q=>g.get(q));
+        const p=from&&g.get(from); if(p&&p.type==='p'&&p.color===c) r=tryIt(from,to,promo) } }
+    return r||g.move(san,{sloppy:true});
+  }
   const TOKEN=/\[\s*(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]|\{[^}]*\}|;[^\n]*|\(|\)|\$\d+|[^\s(){}[\];]+/g;
   function read(text){
     const edges=new Map(), notes={}, starts=[]; let games=0, bad=0;
-    const add=(fen,uci)=>{ const k=normKey(fen); let a=edges.get(k); if(!a){ a=[]; edges.set(k,a) } if(!a.includes(uci)) a.push(uci) };
+    const add=(k,uci)=>{ let a=edges.get(k); if(!a){ a=[]; edges.set(k,a) } if(!a.includes(uci)) a.push(uci) };
     const note=k=>notes[k]||(notes[k]={mk:'',text:'',sh:''});
     const addText=(k,txt)=>{ const e=note(k); if(!e.text.includes(txt)) e.text=e.text?e.text+'\n\n'+txt:txt };
     const addMark=(k,mk)=>{ const e=note(k); if(!e.mk.includes(mk)) e.mk+=mk };
@@ -79,11 +112,11 @@ window.PGN=(()=>{
       /* a null move (--, Z0, or 0000 as converted files write it) ends its line; a variation right after it is an
          alternative to the null move, from this position */
       if(san==='--'||san==='Z0'||san==='0000'){ before=g.fen(); lastKey=null; broken=true; continue }
-      const fb=g.fen(); const r=g.move(san,{sloppy:true});
+      const fb=g.fen(); const r=play(g,san);
       if(!r){ if(!quiet) bad++; broken=true; continue }
       const uci=r.from+r.to+(r.promotion||'');
-      add(fb,uci); before=fb; placed=true; quiet=false;
-      lastKey=posId(normKey(fb))+'|'+uci;
+      const key=normKey(fb); add(key,uci); before=fb; placed=true; quiet=false;
+      lastKey=posId(key)+'|'+uci;
       if(mk) addMark(lastKey,mk); if(carry.length){ for(const c of carry) addText(lastKey,c); carry=[] } if(pre){ addText(lastKey,pre); pre='' }
     }
     /* text from moveless chapters at the end of the file (a "Conclusion") has no next chapter: it stays on the last move read */
