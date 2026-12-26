@@ -95,6 +95,6 @@ window.Book=(()=>{
     hasBook:lv=>!!STATIC[LEVELS[lv]?lv:'masters'],
     /* 'ready', 'failed' (the file didn't load: named lines instead) or 'pending' (it loads when a line starts) */
     state:lv=>{ const v=STATIC[LEVELS[lv]?lv:'masters']; return v?'ready':v===null?'failed':'pending' },
-    get hasStatic(){return !!STATIC.masters},
+    get hasStatic(){return !!STATIC.masters}, get named(){return !!NAMES},
     warm,ready:()=>Promise.all([warm(),staticBook('masters')])};
 })();
