@@ -2612,6 +2612,7 @@ await require('./review')(H);   /* the 3 Dec 2026 deep review's fixes */
 await require('./a11y')(H);   /* a board the keyboard and screen readers can play (roadmap #293) */
 await require('./promotion')(H);   /* the promotion piece is part of the answer, and you choose it (24 Dec 2026) */
 await require('./repetition')(H);   /* Openings: a line ends on threefold repetition, mate or another draw (18 Dec 2026) */
+await require('./firstvisit')(H);   /* what a first visit waits for: scripts together, the engine on a slow line, a PGN import (26 Dec 2026) */
 
 console.log('\n'+(H.failures?H.failures+' FAILURES':'All tests passed.'));
 process.exit(H.failures?1:0);

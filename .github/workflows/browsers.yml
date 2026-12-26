@@ -50,6 +50,9 @@ jobs:
       - name: The engine downloads only where it is used, in ${{ matrix.browser }}
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node engine.js ${{ matrix.browser }}
+      - name: A first visit on a slow line in ${{ matrix.browser }} (scripts together, a move on Today, the engine still starts)
+        if: ${{ !github.event.inputs.base }}
+        run: cd tests/browser && node firstvisit.js ${{ matrix.browser }}
       - name: The Content-Security-Policy in ${{ matrix.browser }} (every tab, the engine, the outside services)
         if: ${{ !github.event.inputs.base }}
         run: cd tests/browser && node csp.js ${{ matrix.browser }}

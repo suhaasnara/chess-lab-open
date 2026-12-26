@@ -37,6 +37,59 @@
 <script>/* the theme before the first paint (Settings -> Theme: light, dark or auto = match the device) */
 try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto'; document.documentElement.dataset.theme=(t==='light'||t==='dark')?t:'auto' }catch(e){ document.documentElement.dataset.theme='auto' }</script>
 <script src="js/textsize.js?v=__V__"></script>
+<!-- Every script at the end of the page, asked for now, together (26 Dec 2026). Chrome, Edge and Android browsers stop
+     reading ahead in a page with a Content-Security-Policy meta tag, so since 3 Dec they came one at a time, each waiting
+     for the one before. These lines stand after the styles and textsize.js, so the page still paints first; the scripts
+     still run where and in the order they stand below. A new script needs its line here too (tests/firstvisit.js checks). -->
+<link rel="preload" as="script" href="vendor/chess.js?v=__V__">
+<link rel="preload" as="script" href="shared/board.js?v=__V__">
+<link rel="preload" as="script" href="shared/shapes.js?v=__V__">
+<link rel="preload" as="script" href="shared/pgn.js?v=__V__">
+<link rel="preload" as="script" href="shared/engine.js?v=__V__">
+<link rel="preload" as="script" href="shared/trainer-core.js?v=__V__">
+<link rel="preload" as="script" href="shared/net.js?v=__V__">
+<link rel="preload" as="script" href="shared/endgame-core.js?v=__V__">
+<link rel="preload" as="script" href="shared/keys.js?v=__V__">
+<link rel="preload" as="script" href="shared/puzzles.js?v=__V__">
+<link rel="preload" as="script" href="shared/help.js?v=__V__">
+<link rel="preload" as="script" href="shared/winpct.js?v=__V__">
+<link rel="preload" as="script" href="shared/accuracy.js?v=__V__">
+<link rel="preload" as="script" href="shared/advice.js?v=__V__">
+<link rel="preload" as="script" href="shared/perf.js?v=__V__">
+<link rel="preload" as="script" href="shared/yearly.js?v=__V__">
+<link rel="preload" as="script" href="shared/reader.js?v=__V__">
+<link rel="preload" as="script" href="shared/varline.js?v=__V__">
+<link rel="preload" as="script" href="shared/controls.js?v=__V__">
+<link rel="preload" as="script" href="shared/nav.js?v=__V__">
+<link rel="preload" as="script" href="shared/trainview.js?v=__V__">
+<link rel="preload" as="script" href="shared/blind.js?v=__V__">
+<link rel="preload" as="script" href="shared/router.js?v=__V__">
+<link rel="preload" as="script" href="shared/site.js?v=__V__">
+<link rel="preload" as="script" href="shared/native.js?v=__V__">
+<link rel="preload" as="script" href="js/config.js?v=__V__">
+<link rel="preload" as="script" href="js/shared.js?v=__V__">
+<link rel="preload" as="script" href="js/book.js?v=__V__">
+<link rel="preload" as="script" href="js/openings.js?v=__V__">
+<link rel="preload" as="script" href="js/tactics.js?v=__V__">
+<link rel="preload" as="script" href="js/blind.js?v=__V__">
+<link rel="preload" as="script" href="js/calc.js?v=__V__">
+<link rel="preload" as="script" href="js/endgames.js?v=__V__">
+<link rel="preload" as="script" href="js/pgnfile.js?v=__V__">
+<link rel="preload" as="script" href="js/astats.js?v=__V__">
+<link rel="preload" as="script" href="js/agames.js?v=__V__">
+<link rel="preload" as="script" href="js/analyze.js?v=__V__">
+<link rel="preload" as="script" href="js/gameview.js?v=__V__">
+<link rel="preload" as="script" href="js/drills.js?v=__V__">
+<link rel="preload" as="script" href="js/play.js?v=__V__">
+<link rel="preload" as="script" href="js/gtm.js?v=__V__">
+<link rel="preload" as="script" href="js/players.js?v=__V__">
+<link rel="preload" as="script" href="js/watch.js?v=__V__">
+<link rel="preload" as="script" href="js/today.js?v=__V__">
+<link rel="preload" as="script" href="js/blundercheck.js?v=__V__">
+<link rel="preload" as="script" href="js/progress.js?v=__V__">
+<link rel="preload" as="script" href="js/settingspage.js?v=__V__">
+<link rel="preload" as="script" href="js/native.js?v=__V__">
+<link rel="preload" as="script" href="js/router.js?v=__V__">
 </head>
 <body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
