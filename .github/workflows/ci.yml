@@ -30,6 +30,8 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: cd tests && npm ci --no-audit --no-fund && npm test
+      - name: From a picture's reader matches its source (site/shared/scan-core.js = a fresh build of tools/scan)
+        run: cd tools/scan && npm ci --no-audit --no-fund && node build.mjs --check
 
   # The Apple Watch sets for the public app (suhaasnara/chess-lab-open-app), as a downloadable artifact: the three sets
   # (shipped in the app) and the test fixture (only for the watch's Swift tests). Nothing here deploys.

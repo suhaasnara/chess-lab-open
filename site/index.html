@@ -280,6 +280,9 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <!-- ================= Blind tactics (shared/blind.js builds the screen) ================= -->
 <section id="blind" hidden><div id="bl-root"></div></section>
 
+<!-- ================= From a picture (shared/scan.js builds the screen, 18 Dec 2026) ================= -->
+<section id="scan" hidden><div id="ps-root"></div></section>
+
 <!-- ================= Calculation ================= -->
 <section id="calc" hidden>
   <div class="tvlobby" id="cc-lobby">
@@ -718,6 +721,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <li id="h-guess"><b><a href="#guess">Guess the move</a>:</b> play through a master game (or your own) from the winner’s side and guess each move, for points.</li>
       <li><b><a href="#endgames">Endgames</a>:</b> textbook endings against perfect defence (the tablebase): win them, or hold the draw.</li>
       <li><b><a href="#play">Play</a>:</b> a game against Stockfish at a set strength, blindfold if you like.</li>
+      <li id="h-scan"><b><a href="#scan">From a picture</a>:</b> paste, drop or choose a screenshot of a board (from Discord, a forum, a book PDF). The position is read on your device; check it against the picture, fix any square, set whose move it is, then analyze it on Lichess or Chess.com, see the engine's best lines, or play it out.</li>
       <li><b><a href="#players">Players</a>:</b> what any Lichess or Chess.com player plays, with a pre-round sheet to print.</li>
       <li><b><a href="#watch">Watch</a>:</b> your own video library, with your place, notes and bookmarks.</li>
       <li><b><a href="#progress">Progress</a>:</b> your ratings and totals, and Export / Import to move them to another device.</li>
@@ -795,7 +799,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
   </div>
   <div class="card" id="ab-privacy">
     <h2>Privacy</h2>
-    <p class="note" style="margin-top:0">In effect since 18 November 2026. This is the privacy policy of Think Ahead: the website and
+    <p class="note" style="margin-top:0">In effect since 18 November 2026; last changed 18 December 2026 (From a picture). This is the privacy policy of Think Ahead: the website and
        the app for iPhone, iPad and Apple Watch.</p>
     <h3>We collect nothing</h3>
     <p>There are no accounts, no analytics, no ads, no tracking and no cookies of ours. We have no server that receives
@@ -819,6 +823,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
       <li><b>Review on Lichess:</b> sends that game's moves to Lichess to open its analysis board.</li>
       <li><b>Watch:</b> "Get title" asks YouTube (www.youtube.com) for a video's title.</li>
       <li><b>The engine:</b> Stockfish ships with the site and the app, and nothing is fetched for it from anywhere else.</li>
+      <li><b>From a picture:</b> the picture is read on your device, by a small network that ships with the site; it is never sent anywhere. "Analyze on Lichess", "Lichess board editor" and "Chess.com" open those sites with the position (its FEN) in the address.</li>
     </ul>
     <p>Those services receive the request from your device (and so its IP address), under their own privacy policies.
        The website itself is served by GitHub Pages, which, like any web host, sees each request for its files
@@ -838,6 +843,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
         <tr class="app-only"><td>The Think Ahead app (iPhone, iPad and Apple Watch)</td><td>GPL-3.0-or-later</td></tr>
         <tr><td>Stockfish 18 (the engine)</td><td>GPL-3.0</td></tr>
         <tr><td>chess.js 0.10.3</td><td>BSD-2-Clause</td></tr>
+        <tr><td>fenshot 0.1.6 (From a picture: the board finder and the piece reader)</td><td>MIT</td></tr>
         <tr><td>cburnett pieces (Colin M.L. Burnett, via Lichess)</td><td>GPLv2+</td></tr>
         <tr><td>Maple board (Lichess)</td><td>AGPL-3.0+</td></tr>
         <tr><td>Lichess puzzles, games, opening names and books</td><td>CC0</td></tr>
@@ -892,6 +898,8 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <script src="shared/nav.js?v=__V__"></script>
 <script src="shared/trainview.js?v=__V__"></script>
 <script src="shared/blind.js?v=__V__"></script>
+<script src="shared/scan-core.js?v=__V__"></script>
+<script src="shared/scan.js?v=__V__"></script>
 <script src="shared/router.js?v=__V__"></script>
 <script src="shared/site.js?v=__V__"></script>
 <script src="shared/native.js?v=__V__"></script>
@@ -901,6 +909,7 @@ try{ var t=(JSON.parse(localStorage.getItem('clo-settings')||'{}').theme)||'auto
 <script src="js/openings.js?v=__V__"></script>
 <script src="js/tactics.js?v=__V__"></script>
 <script src="js/blind.js?v=__V__"></script>
+<script src="js/scan.js?v=__V__"></script>
 <script src="js/calc.js?v=__V__"></script>
 <script src="js/endgames.js?v=__V__"></script>
 <script src="js/pgnfile.js?v=__V__"></script>

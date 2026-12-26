@@ -21,6 +21,14 @@ Narayanan — see [LICENSE](LICENSE).
 - **chess.js 0.10.3** (`site/vendor/chess.js`) — © Jeff Hlywa,
   **BSD-2-Clause** ([`site/vendor/LICENSE-chessjs.txt`](site/vendor/LICENSE-chessjs.txt)).
 
+- **fenshot 0.1.6** (`tools/scan/fenshot/`, bundled into `site/shared/scan-core.js`; its model's weights in
+  `site/shared/scan-weights.bin`) — © 2026 SORTINO LABS S.R.L. ([kibitzo.com](https://kibitzo.com)),
+  [github.com/scoriiu/fenshot](https://github.com/scoriiu/fenshot), **MIT** ([`tools/scan/fenshot/LICENSE`](tools/scan/fenshot/LICENSE);
+  the notice is repeated at the top of `scan-core.js`). From a picture: the board finder (itself a port of
+  `chessboard_finder.py` from [Elucidation/tensorflow_chessbot](https://github.com/Elucidation/tensorflow_chessbot), MIT),
+  the tile cutter, the orientation and FEN helpers, and the trained tile classifier (`chess-tiles-v2`), run here in plain
+  JavaScript instead of onnxruntime-web. See `tools/scan/README.md`.
+
 ## Methods and test data
 
 - **Accuracy** (`site/shared/accuracy.js`) — Lichess's accuracy method
