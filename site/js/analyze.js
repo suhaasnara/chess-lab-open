@@ -200,8 +200,7 @@ function markGame(game,evs){
   const out={inacc:0,mist:0,blun:0,drops:[],conv:null,save:null,punish:[],moves:[],bcand:[]};
   let prev=0.15; /* a shade for White at the start (Lichess's +0.15) */
   let reachedWin=false,reachedLoss=false;
-  const g=new Chess(); const fens=[g.fen()];
-  for(const san of game.moves){ if(!g.move(san)) break; fens.push(g.fen()) }
+  const R=Replay.of(game.moves), fens=R.fens.slice(0,R.strict+1);   /* js/replay.js: each game is played through once */
   const n=Math.min(evs.length,game.moves.length);
   const top=i=>!!game.ef&&game.ef[i]==='1', lb=game.ef?null:lichessBest(game.analysis);   /* the move played at ply i was the engine's first choice: no drop is counted on it */
   const kinds=gameMarks(evs.slice(0,n),game.analysis,game.ef), acc=Accuracy.moves(accEvals(evs.slice(0,n),game.analysis),true);
@@ -512,8 +511,7 @@ function live(id){ const g=LAST&&LAST.games.find(x=>x.id===id); if(!g) return nu
    (opening / middlegame / endgame: [x]), so averaging over rows gives the average game's figure; phase.game is the whole
    game's accuracy, phase.at[ply] the phase of each of your moves (Move quality by phase). */
 function phaseAccuracy(game,evs){
-  const g=new Chess(), fens=[g.fen()];
-  for(let i=0;i<game.moves.length&&i<evs.length;i++){ if(!g.move(game.moves[i],{sloppy:true})) break; fens.push(g.fen()) }
+  const fens=Replay.of(game.moves).fens.slice(0,evs.length+1);
   const E=accEvals(evs.slice(0,fens.length-1),game.analysis), div=Accuracy.divide(fens), side=game.color==='w'?'white':'black';
   const ph=Accuracy.phases(E,true,div)[side], out={opening:[],middlegame:[],endgame:[]}, at={};
   for(const k in out) if(ph[k]!=null) out[k].push(ph[k]);

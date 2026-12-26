@@ -116,15 +116,21 @@ window.AStats=(()=>{
   }
 
   /* ---------- openings ---------- */
-  const fensOf=g=>{ if(g._fens) return g._fens; const c=new Chess(), f=[c.fen()]; for(const s of g.moves.slice(0,24)){ if(!c.move(s,{sloppy:true})) break; f.push(c.fen()) } Object.defineProperty(g,'_fens',{value:f}); return f };
-  const openingOf=g=>{ const nm=Book.nameOf(fensOf(g).slice(0,21)); return nm?nm[1].split(':')[0]:'Other' };
+  const fensOf=g=>Replay.of(g.moves).fens.slice(0,25);   /* the first 24 plies (js/replay.js: each game is played through once) */
+  /* kept per game once the names have loaded: the report asks for each game's several times per redraw */
+  const NAMED=new WeakMap();
+  const openingOf=g=>{ let s=NAMED.get(g.moves); if(s) return s; const nm=Book.nameOf(fensOf(g).slice(0,21)); s=nm?nm[1].split(':')[0]:'Other'; if(Book.named) NAMED.set(g.moves,s); return s };
   /* leaving book: the first move (by either side) that the Elite book (Lichess Elite Database) has no 5+ games of */
   const BOOKMIN=5;
+  const LEFT=new WeakMap();   /* per game, once the Elite book is there */
   function leftBook(g){
     if(!Book.hasStatic) return null;
-    const f=fensOf(g), c=new Chess();
+    if(!LEFT.has(g)) LEFT.set(g,leftBookOf(g));
+    return LEFT.get(g) }
+  function leftBookOf(g){
+    const f=fensOf(g), mv=Replay.of(g.moves).moves;
     for(let i=0;i<Math.min(g.moves.length,f.length-1);i++){
-      const b=Book.now(f[i],'masters'), m=c.move(g.moves[i],{sloppy:true}); if(!m) return null;
+      const b=Book.now(f[i],'masters'), m=mv[i];
       const uci=m.from+m.to+(m.promotion||'');
       const r=b&&b.rows.find(x=>x.uci===uci);
       if(!r||r.games<BOOKMIN) return {ply:i,me:(i%2===0?'w':'b')===g.color,move:Math.floor(i/2)+1};
@@ -147,11 +153,11 @@ window.AStats=(()=>{
   const sanOf=(fen,uci)=>{ try{ const m=new Chess(fen).move({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci[4]||undefined}); return m?m.san:uci }catch(e){ return uci } };
   function prepOf(g,R=preps()){
     const mine=R.filter(r=>r.col===g.color); if(!mine.length) return null;
-    const c=new Chess(); let ply=0, ran=0, last=null;
+    const P=Replay.of(g.moves); let ply=0, ran=0, last=null;
     for(;ply<g.moves.length;ply++){
-      const fen=c.fen(), k=posId(normKey(fen)), hold=mine.filter(r=>r.m.has(k));
+      const fen=P.fens[ply], k=posId(normKey(fen)), hold=mine.filter(r=>r.m.has(k));
       if(!hold.length) break;
-      const m=c.move(g.moves[ply],{sloppy:true}); if(!m) return null;
+      const m=P.moves[ply]; if(!m) return null;
       const uci=m.from+m.to+(m.promotion||''), ok=hold.filter(r=>r.m.get(k).includes(uci));
       if(!ok.length){ const me=(ply%2===0?'w':'b')===g.color;
         if(me&&ran===0&&ply<2) return {who:'other',ply};
